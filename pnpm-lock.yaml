@@ -317,6 +317,9 @@ importers:
 
   packages/pipe-machine:
     dependencies:
+      '@bemedev/async':
+        specifier: ^0.1.2
+        version: 0.1.2
       '@bemedev/boolean-recursive':
         specifier: 'catalog:'
         version: 0.0.3
@@ -389,6 +392,9 @@ packages:
   '@bcoe/v8-coverage@1.0.2':
     resolution: {integrity: sha512-6zABk/ECA/QYSCQ1NGiVwwbQerUCZ+TQbp64Q3AgmfNvurHH0j8TtXa1qbShXA6qqkpAj4V5W8pP6mLe1mcMqA==}
     engines: {node: '>=18'}
+
+  '@bemedev/async@0.1.2':
+    resolution: {integrity: sha512-HFiHCJmh59gx8fFYSd6HICZPwIVuDUgtAcP0Myav8sbDepHcsNJl+MuMO5tDQ4fTqG/LepetPWb5VopDvJeAZw==}
 
   '@bemedev/boolean-recursive@0.0.3':
     resolution: {integrity: sha512-g8DBCDtsvAs+JV81NgvlXqG4YrSTHzYEidku9cKAnBiRyhSV0T2CejM6ECcozwGBKE5S4c7YGCyugg8EcqsJ7g==}
@@ -2494,6 +2500,8 @@ snapshots:
       '@babel/helper-validator-identifier': 7.29.17
 
   '@bcoe/v8-coverage@1.0.2': {}
+
+  '@bemedev/async@0.1.2': {}
 
   '@bemedev/boolean-recursive@0.0.3': {}
 

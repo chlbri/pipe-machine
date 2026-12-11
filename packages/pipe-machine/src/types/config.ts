@@ -1,3 +1,5 @@
+import type { TypeChecker } from '@bemedev/async/types';
+
 import type { GUARD_TYPE } from '../constants';
 import type { Describer, FromDescriber } from './common';
 
@@ -27,7 +29,13 @@ export type Condition = {
 
 export type Delayed = { delay: Describer; fn: SoA<Config>; description?: string };
 
-export type Config = readonly Condition[] | Describer | Delayed;
+export type Asynk = {
+  name: string;
+  catch: Record<string, TypeChecker>;
+  then: Config;
+};
+
+export type Config = readonly Condition[] | Describer | Delayed; /** | Asynk */
 
 export type ReduceGuards<T extends GuardConfig> = GuardConfig extends T
   ? string
