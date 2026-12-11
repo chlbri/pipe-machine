@@ -1,9 +1,4 @@
-export type Describer =
-  | {
-      name: string;
-      description: string;
-    }
-  | string;
+export type Describer = { name: string; description: string } | string;
 
 export type FromDescriber<D extends Describer> = D extends string
   ? D
@@ -13,8 +8,4 @@ export type FromDescriber<D extends Describer> = D extends string
 
 export type Cast<T, U> = T extends U ? T : U;
 
-export type Equals<X, Y> = X extends Y
-  ? Y extends X
-    ? true
-    : false
-  : false;
+export type Equals<X, Y> = X extends Y ? (Y extends X ? true : false) : false;

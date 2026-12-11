@@ -1,4 +1,3 @@
-import type { Config, Delayed } from './types/config';
 import {
   executeResolved,
   executeResolvedAsync,
@@ -12,6 +11,7 @@ import type {
   AllGuardsFromConfigs,
   MachineTyped,
 } from './machine.types';
+import type { Config, Delayed } from './types/config';
 
 function configHasDelay(c: Config): c is Delayed {
   return !Array.isArray(c) && typeof c === 'object' && 'delay' in c;
@@ -23,10 +23,7 @@ class MachineTypedImpl {
   readonly #hasDelays: boolean;
   #impl: any = {};
 
-  constructor(
-    firstFn: (...args: any[]) => any,
-    configs: readonly Config[],
-  ) {
+  constructor(firstFn: (...args: any[]) => any, configs: readonly Config[]) {
     this.#firstFn = firstFn;
     this.#configs = configs;
     this.#hasDelays = configs.some(configHasDelay);
@@ -53,18 +50,9 @@ class MachineTypedImpl {
 
       (asyncFn as any).define = (impl2: any) => {
         return new MachineTypedImpl(this.#firstFn, this.#configs).define({
-          actions: {
-            ...this.#impl.actions,
-            ...impl2.actions,
-          },
-          guards: {
-            ...this.#impl.guards,
-            ...impl2.guards,
-          },
-          delays: {
-            ...this.#impl.delays,
-            ...impl2.delays,
-          },
+          actions: { ...this.#impl.actions, ...impl2.actions },
+          guards: { ...this.#impl.guards, ...impl2.guards },
+          delays: { ...this.#impl.delays, ...impl2.delays },
         });
       };
       return asyncFn;
@@ -82,18 +70,9 @@ class MachineTypedImpl {
 
     (syncFn as any).define = (impl2: any) => {
       return new MachineTypedImpl(this.#firstFn, this.#configs).define({
-        actions: {
-          ...this.#impl.actions,
-          ...impl2.actions,
-        },
-        guards: {
-          ...(this.#impl.guards || {}),
-          ...(impl2.guards || {}),
-        },
-        delays: {
-          ...(this.#impl.delays || {}),
-          ...(impl2.delays || {}),
-        },
+        actions: { ...this.#impl.actions, ...impl2.actions },
+        guards: { ...(this.#impl.guards || {}), ...(impl2.guards || {}) },
+        delays: { ...(this.#impl.delays || {}), ...(impl2.delays || {}) },
       });
     };
     return syncFn;

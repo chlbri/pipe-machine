@@ -1,20 +1,21 @@
 {
   "name": "@bemedev/pipe-machine-monorepo",
+  "version": "0.0.1",
   "private": true,
   "description": "A strongly-typed pipe class library for function composition with advanced TypeScript support",
   "keywords": [
-    "pipe",
     "function-composition",
+    "functional-programming",
+    "lazy-implementation",
+    "pipe",
     "strongly-typed",
     "typescript",
-    "functional-programming",
-    "utilities",
-    "lazy-implementation"
+    "utilities"
   ],
   "license": "MIT",
   "author": {
-    "email": "bri_lvi@icloud.com",
     "name": "chlbri",
+    "email": "bri_lvi@icloud.com",
     "url": "https://bemedev.vercel.app"
   },
   "maintainers": [
@@ -38,33 +39,46 @@
   "type": "module",
   "scripts": {
     "pnpm:devPreinstall": "node -e \"const fs=require('fs'); const pkg=JSON.parse(fs.readFileSync('./package.json')); const version=require('child_process').execSync('pnpm -v').toString().trim(); pkg.packageManager='pnpm@' + version; fs.writeFileSync('./package.json', JSON.stringify(pkg, null, 2) + '\\n');\"",
-    "build": "pnpm -r --sort run build",
-    "config": "pnpm i",
-    "rimraf": "pnpx rimraf -rf",
-    "rinit": "pnpm run rm && pnpm run config",
-    "lint": "pnpm run -r lint",
-    "test": "pnpm run -r test",
-    "pretest": "pnpm run -r pretest",
-    "posttest": "pnpm run -r posttest",
-    "test:only": "pnpm run -r test:only",
-    "_ci": "pnpm install && pnpm run -r _ci",
-    "ci": "CI=$(date +%s) && pnpm run _ci && echo \"\\n✅ CI takes $(($(date +%s) - CI))s\\n\"",
-    "ci:admin": "CI_ADMIN=$(date +%s) && pnpm run _ci && echo \"\\n✅ Admin CI takes $(($(date +%s) - CI_ADMIN))s\\n\"",
-    "rm": "pnpm clean lockfile",
-    "up": "pnpm -r update --latest",
-    "prepare": "husky"
+    "ci": "CIN=$(date +%s) && vp install && vp run pretest && vp run lint && vp run test:only && vp run posttest && vp fmt && echo \"\n✅ CI takes $(($(date +%s) - CIN))s\n\"",
+    "ci:offline": "CIN=$(date +%s) && vp install --offline && vp run pretest && vp run lint && vp run test:only && vp run posttest && vp fmt && echo \"\n✅ CI takes $(($(date +%s) - CIN))s\n\"",
+    "ci:admin": "FULL_CI=$(date +%s) && pnpm run rm && pnpm run up && vp run ci && echo \"\n✅ Full CI takes $(($(date +%s) - FULL_CI))s\n\"",
+    "ci:nocache": "CIN=$(date +%s) && vp install && vp run -r pack && vp run pretest && vp fmt && vp lint --fix && vp test && vp run posttest && vp fmt && echo \"\n✅ CI takes $(($(date +%s) - CIN))s\n\"",
+    "ci:admin:off": "FULL_CI=$(date +%s) && pnpm run rm && pnpm install --offline && vp run ci && echo \"\n✅ Full CI takes $(($(date +%s) - FULL_CI))s\n\"",
+    "build": "vp run -r pack",
+    "config": "vp i",
+    "rinit": "vp run rm && vp run config",
+    "fmt": "vp fmt",
+    "test": "vp test",
+    "test:ui": "vp test watch --ui",
+    "pretest": "vp run -r pretest",
+    "posttest": "vp run size",
+    "rm": "pnpm clean --lockfile --yes",
+    "up": "pnpm update -r !solid-js !@vitest/coverage-v8 !@vitest/ui --latest",
+    "rm:lib": "pnpm run -r rm:lib",
+    "generate:lib": "vp run -r generate:lib",
+    "prepare": "husky",
+    "p-q": "pretty-quick"
   },
   "devDependencies": {
-    "@bemedev/dev-utils": "^0.8.0",
-    "globals": "^17.6.0",
-    "husky": "^9.1.7",
-    "oxfmt": "^0.55.0",
-    "oxlint": "^1.70.0",
-    "pretty-quick": "^4.2.2",
-    "typescript": "^6.0.3"
+    "@bemedev/dev-utils": "catalog:",
+    "@size-limit/file": "catalog:",
+    "@types/node": "catalog:",
+    "@vitest/coverage-v8": "catalog:",
+    "@vitest/ui": "catalog:",
+    "glob": "catalog:",
+    "globals": "catalog:",
+    "husky": "catalog:",
+    "onchange": "catalog:",
+    "pretty-quick": "catalog:",
+    "size-limit": "catalog:",
+    "tslib": "catalog:",
+    "tsx": "catalog:",
+    "typescript": "6.0.3",
+    "vite-plus": "catalog:",
+    "vitest": "catalog:"
   },
   "engines": {
     "node": ">=24"
   },
-  "packageManager": "pnpm@11.7.0"
+  "packageManager": "pnpm@12.29.0"
 }

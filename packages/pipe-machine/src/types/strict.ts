@@ -65,19 +65,14 @@ export type IndexOf<
   E,
   _Acc extends unknown[] = [],
 > = T extends readonly [infer First, ...infer Rest]
-  ?
-      | (First extends E ? _Acc['length'] : never)
-      | IndexOf<Rest, E, [..._Acc, First]>
+  ? (First extends E ? _Acc['length'] : never) | IndexOf<Rest, E, [..._Acc, First]>
   : never;
 
 export type UniqueOrdered<
   T extends readonly string[],
   Seen extends string = never,
   Acc extends readonly string[] = [],
-> = T extends readonly [
-  infer H extends string,
-  ...infer Rest extends string[],
-]
+> = T extends readonly [infer H extends string, ...infer Rest extends string[]]
   ? H extends Seen
     ? UniqueOrdered<Rest, Seen, Acc>
     : UniqueOrdered<Rest, Seen | H, [...Acc, H]>
@@ -90,16 +85,13 @@ export type FirstKeyIsDuplicated<T extends readonly string[]> = [
   : true;
 
 // Helper to create a tuple of length N
-type BuildTuple<
-  N extends number,
-  T extends unknown[] = [],
-> = T['length'] extends N ? T : BuildTuple<N, [...T, unknown]>;
+type BuildTuple<N extends number, T extends unknown[] = []> = T['length'] extends N
+  ? T
+  : BuildTuple<N, [...T, unknown]>;
 
 // The Subtract/Minus type
 type Minus<A extends number, B extends number> =
-  BuildTuple<A> extends [...BuildTuple<B>, ...infer R]
-    ? R['length']
-    : never;
+  BuildTuple<A> extends [...BuildTuple<B>, ...infer R] ? R['length'] : never;
 
 export type RemoveIndexOf<
   T extends readonly unknown[],

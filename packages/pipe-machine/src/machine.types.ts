@@ -16,12 +16,7 @@ export type MachineDefineInput<
   Context,
 > = ([AllActions] extends [never]
   ? unknown
-  : {
-      actions: Record<
-        AllActions,
-        (ctx: Context) => Context | Promise<Context>
-      >;
-    }) &
+  : { actions: Record<AllActions, (ctx: Context) => Context | Promise<Context>> }) &
   ([AllGuards] extends [never]
     ? unknown
     : { guards: Record<AllGuards, GuardImpl<Context>> }) &
@@ -32,9 +27,7 @@ export type MachineDefineInput<
 type HasAsyncIn<T> =
   T extends Record<string, (...args: any[]) => any>
     ? true extends {
-        [K in keyof T]: ReturnType<T[K]> extends Promise<any>
-          ? true
-          : false;
+        [K in keyof T]: ReturnType<T[K]> extends Promise<any> ? true : false;
       }[keyof T]
       ? true
       : false
@@ -65,17 +58,8 @@ export type MachinePipeline<
     ? (...params: Params) => Promise<T1>
     : (...params: Params) => T1;
   define(
-    impl: DeepPartial<
-      MachineDefineInput<AllGuards, AllActions, AllDelays, Context>
-    >,
-  ): MachinePipeline<
-    Params,
-    Context,
-    AllGuards,
-    AllActions,
-    AllDelays,
-    IsAsync
-  >;
+    impl: DeepPartial<MachineDefineInput<AllGuards, AllActions, AllDelays, Context>>,
+  ): MachinePipeline<Params, Context, AllGuards, AllActions, AllDelays, IsAsync>;
 };
 
 export type MachineTyped<
@@ -88,9 +72,7 @@ export type MachineTyped<
   IsFirstAsync extends boolean = false,
 > = Configs['length'] extends 0
   ? {
-      (
-        ...params: Params
-      ): IsFirstAsync extends true ? Promise<Context> : Context;
+      (...params: Params): IsFirstAsync extends true ? Promise<Context> : Context;
       build<T1>(
         select: (ctx: Context) => T1,
       ): IsFirstAsync extends true
@@ -99,12 +81,7 @@ export type MachineTyped<
     }
   : {
       define<
-        Impl extends MachineDefineInput<
-          AllGuards,
-          AllActions,
-          AllDelays,
-          Context
-        >,
+        Impl extends MachineDefineInput<AllGuards, AllActions, AllDelays, Context>,
       >(
         impl: Impl,
       ): MachinePipeline<
@@ -124,16 +101,10 @@ export type MachineTyped<
     };
 
 export type AllGuardsFromConfigs<Configs extends readonly Config[]> =
-  Configs extends readonly (infer C extends Config)[]
-    ? ExtractGuards<C>
-    : never;
+  Configs extends readonly (infer C extends Config)[] ? ExtractGuards<C> : never;
 
 export type AllActionsFromConfigs<Configs extends readonly Config[]> =
-  Configs extends readonly (infer C extends Config)[]
-    ? ExtractActions<C>
-    : never;
+  Configs extends readonly (infer C extends Config)[] ? ExtractActions<C> : never;
 
 export type AllDelaysFromConfigs<Configs extends readonly Config[]> =
-  Configs extends readonly (infer C extends Config)[]
-    ? ExtractDelays<C>
-    : never;
+  Configs extends readonly (infer C extends Config)[] ? ExtractDelays<C> : never;

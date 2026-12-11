@@ -10,10 +10,7 @@ describe.concurrent('createPipe', () => {
     });
 
     test('#02 => entry with multiple params', () => {
-      const fn = createPipe((value: number, name: string) => ({
-        value,
-        name,
-      }));
+      const fn = createPipe((value: number, name: string) => ({ value, name }));
 
       expect(fn(3, 'hi')).toStrictEqual({ value: 3, name: 'hi' });
     });
@@ -28,13 +25,8 @@ describe.concurrent('createPipe', () => {
 
   describe('#02 => plain Describer config (direct action)', () => {
     test('#01 => single plain action after entry', () => {
-      const fn = createPipe(
-        (value: number) => ({ value }),
-        'increment',
-      ).define({
-        actions: {
-          increment: ctx => ({ value: ctx.value + 1 }),
-        },
+      const fn = createPipe((value: number) => ({ value }), 'increment').define({
+        actions: { increment: ctx => ({ value: ctx.value + 1 }) },
       });
       expect(fn(4)).toStrictEqual({ value: 5 });
     });
@@ -92,9 +84,7 @@ describe.concurrent('createPipe', () => {
         (x: number) => ({ value: x }),
         [{ guard: 'isPositive', fn: 'increment' }],
       ).define({
-        actions: {
-          increment: ctx => ({ value: ctx.value + 1 }),
-        },
+        actions: { increment: ctx => ({ value: ctx.value + 1 }) },
         guards: { isPositive: ctx => ctx.value > 0 },
       });
       expect(fn(0)).toStrictEqual({ value: 0 });
@@ -105,9 +95,7 @@ describe.concurrent('createPipe', () => {
         (x: number) => ({ value: x }),
         [{ guard: 'always', fn: 'increment' }],
       ).define({
-        actions: {
-          increment: ctx => ({ value: ctx.value + 1 }),
-        },
+        actions: { increment: ctx => ({ value: ctx.value + 1 }) },
         guards: { always: true },
       });
       expect(fn(10)).toStrictEqual({ value: 11 });
@@ -116,16 +104,9 @@ describe.concurrent('createPipe', () => {
     test('#04 => boolean guard literal #2', () => {
       const fn = createPipe(
         (x: number) => ({ value: x }),
-        [
-          {
-            guard: { name: 'always', description: 'Always true' },
-            fn: 'increment',
-          },
-        ],
+        [{ guard: { name: 'always', description: 'Always true' }, fn: 'increment' }],
       ).define({
-        actions: {
-          increment: ctx => ({ value: ctx.value + 1 }),
-        },
+        actions: { increment: ctx => ({ value: ctx.value + 1 }) },
         guards: { always: true },
       });
       expect(fn(10)).toStrictEqual({ value: 11 });
@@ -135,20 +116,10 @@ describe.concurrent('createPipe', () => {
     describe('#01 => and guard: all must pass', () => {
       const fn = createPipe(
         (x: number) => ({ value: x }),
-        [
-          {
-            guard: { and: ['isPositive', 'isSmall'] },
-            fn: 'increment',
-          },
-        ],
+        [{ guard: { and: ['isPositive', 'isSmall'] }, fn: 'increment' }],
       ).define({
-        actions: {
-          increment: ctx => ({ value: ctx.value + 1 }),
-        },
-        guards: {
-          isPositive: ctx => ctx.value > 0,
-          isSmall: ctx => ctx.value < 10,
-        },
+        actions: { increment: ctx => ({ value: ctx.value + 1 }) },
+        guards: { isPositive: ctx => ctx.value > 0, isSmall: ctx => ctx.value < 10 },
       });
 
       test('#01 => both pass', () => {
@@ -166,20 +137,10 @@ describe.concurrent('createPipe', () => {
     describe('#02 => or guard: at least one must pass', () => {
       const fn = createPipe(
         (x: number) => ({ value: x }),
-        [
-          {
-            guard: { or: ['isZero', 'isLarge'] },
-            fn: 'increment',
-          },
-        ],
+        [{ guard: { or: ['isZero', 'isLarge'] }, fn: 'increment' }],
       ).define({
-        actions: {
-          increment: ctx => ({ value: ctx.value + 1 }),
-        },
-        guards: {
-          isZero: ctx => ctx.value === 0,
-          isLarge: ctx => ctx.value >= 100,
-        },
+        actions: { increment: ctx => ({ value: ctx.value + 1 }) },
+        guards: { isZero: ctx => ctx.value === 0, isLarge: ctx => ctx.value >= 100 },
       });
 
       test('#01 => first guard passes', () => {
@@ -201,9 +162,7 @@ describe.concurrent('createPipe', () => {
       delay: 'shortDelay',
       fn: 'increment',
     }).define({
-      actions: {
-        increment: ctx => ({ value: ctx.value + 1 }),
-      },
+      actions: { increment: ctx => ({ value: ctx.value + 1 }) },
       delays: { shortDelay: ctx => ctx.value },
     });
     expect(await fn(7)).toStrictEqual({ value: 8 });
@@ -217,28 +176,18 @@ describe.concurrent('createPipe', () => {
     });
 
     test('#02 => assign inside pipeline action', () => {
-      const fn = createPipe((value: number) => ({ value }), 'bump').define(
-        {
-          actions: {
-            bump: assign('value', ctx => ctx.value + 100),
-          },
-        },
-      );
+      const fn = createPipe((value: number) => ({ value }), 'bump').define({
+        actions: { bump: assign('value', ctx => ctx.value + 100) },
+      });
       expect(fn(1)).toStrictEqual({ value: 101 });
     });
 
     test('#03 => action can be redefined in pipeline', () => {
-      const fn = createPipe((value: number) => ({ value }), 'bump').define(
-        {
-          actions: {
-            bump: assign('value', ctx => ctx.value + 100),
-          },
-        },
-      );
+      const fn = createPipe((value: number) => ({ value }), 'bump').define({
+        actions: { bump: assign('value', ctx => ctx.value + 100) },
+      });
       const fn2 = fn.define({
-        actions: {
-          bump: assign('value', ctx => ctx.value * 2),
-        },
+        actions: { bump: assign('value', ctx => ctx.value * 2) },
       });
       expect(fn2(1)).toStrictEqual({ value: 2 });
     });
@@ -257,25 +206,18 @@ describe.concurrent('createPipe', () => {
         (ctx: Deep3Ctx) => ctx.user.profile.score + 1,
       );
       const ctx: Deep3Ctx = { user: { profile: { score: 10 } } };
-      expect(bump(ctx)).toStrictEqual({
-        user: { profile: { score: 11 } },
-      });
+      expect(bump(ctx)).toStrictEqual({ user: { profile: { score: 11 } } });
     });
 
     test('#02 => assign via dot path preserves sibling keys at every level', () => {
       type RichCtx = {
-        user: {
-          profile: { score: number; rank: string };
-          active: boolean;
-        };
+        user: { profile: { score: number; rank: string }; active: boolean };
       };
       const bump = assign(
         'user.profile.score',
         (ctx: RichCtx) => ctx.user.profile.score * 2,
       );
-      const ctx = {
-        user: { profile: { score: 5, rank: 'gold' }, active: true },
-      };
+      const ctx = { user: { profile: { score: 5, rank: 'gold' }, active: true } };
       expect(bump(ctx)).toStrictEqual({
         user: { profile: { score: 10, rank: 'gold' }, active: true },
       });
@@ -287,10 +229,7 @@ describe.concurrent('createPipe', () => {
         'levelUp',
       ).define({
         actions: {
-          levelUp: assign(
-            'user.profile.score',
-            ctx => ctx.user.profile.score + 100,
-          ),
+          levelUp: assign('user.profile.score', ctx => ctx.user.profile.score + 100),
         },
       });
       expect(fn(7)).toStrictEqual({ user: { profile: { score: 107 } } });
@@ -303,13 +242,8 @@ describe.concurrent('createPipe', () => {
         (x: number) => ({ value: x }),
         [{ guard: ['isPositive', 'isSmall'], fn: 'increment' }],
       ).define({
-        actions: {
-          increment: ctx => ({ value: ctx.value + 1 }),
-        },
-        guards: {
-          isPositive: ctx => ctx.value > 0,
-          isSmall: ctx => ctx.value < 10,
-        },
+        actions: { increment: ctx => ({ value: ctx.value + 1 }) },
+        guards: { isPositive: ctx => ctx.value > 0, isSmall: ctx => ctx.value < 10 },
       });
       expect(fn(5)).toStrictEqual({ value: 6 });
     });
@@ -318,21 +252,12 @@ describe.concurrent('createPipe', () => {
         (x: number) => ({ value: x }),
         [{ guard: ['isPositive', 'isSmall'], fn: 'increment' }],
       ).define({
-        actions: {
-          increment: ctx => ({ value: ctx.value + 1 }),
-        },
-        guards: {
-          isPositive: ctx => ctx.value > 0,
-          isSmall: ctx => ctx.value < 10,
-        },
+        actions: { increment: ctx => ({ value: ctx.value + 1 }) },
+        guards: { isPositive: ctx => ctx.value > 0, isSmall: ctx => ctx.value < 10 },
       });
 
       const fn2 = fn
-        .define({
-          actions: {
-            increment: assign('value', ctx => ctx.value + 2),
-          },
-        })
+        .define({ actions: { increment: assign('value', ctx => ctx.value + 2) } })
         .build(ctx => ctx.value);
 
       test('#01 => negative value does not increment', () => {
@@ -361,9 +286,7 @@ describe.concurrent('createPipe', () => {
         (x: number) => ({ value: x }),
         [{ guard: ['isPositive', 'isSmall'], fn: 'increment' }],
       ).define({
-        actions: {
-          increment: ({ value }) => ({ value: value + 1 }),
-        },
+        actions: { increment: ({ value }) => ({ value: value + 1 }) },
         guards: {
           isPositive: ({ value }) => value > 0,
           isSmall: ({ value }) => value < 10,
@@ -376,9 +299,7 @@ describe.concurrent('createPipe', () => {
         (x: number) => ({ value: x }),
         [{ guard: ['isPositive', 'isSmall', 'isOdd'], fn: 'increment' }],
       ).define({
-        actions: {
-          increment: ctx => ({ value: ctx.value + 1 }),
-        },
+        actions: { increment: ctx => ({ value: ctx.value + 1 }) },
         guards: {
           isPositive: ({ value }) => value > 0,
           isSmall: ({ value }) => value < 10,
@@ -398,14 +319,9 @@ describe.concurrent('createPipe', () => {
 
   describe('#10 => async actions', () => {
     test('#01 => single async action returns Promise<Context>', async () => {
-      const fn = createPipe(
-        async (x: number) => ({ value: x }),
-        'increment',
-      ).define({
-        actions: {
-          increment: ctx => ({ value: ctx.value + 1 }),
-        },
-      });
+      const fn = createPipe(async (x: number) => ({ value: x }), 'increment').define(
+        { actions: { increment: ctx => ({ value: ctx.value + 1 }) } },
+      );
       expect(await fn(4)).toStrictEqual({ value: 5 });
     });
 
@@ -439,9 +355,7 @@ describe.concurrent('createPipe', () => {
         async (x: number) => ({ value: x }),
         [{ guard: 'isPositive', fn: 'increment' }],
       ).define({
-        actions: {
-          increment: async ctx => ({ value: ctx.value + 1 }),
-        },
+        actions: { increment: async ctx => ({ value: ctx.value + 1 }) },
         guards: { isPositive: ctx => ctx.value > 0 },
       });
 
@@ -455,32 +369,24 @@ describe.concurrent('createPipe', () => {
 
       test('#03 => action can be redefined to +10', async () => {
         const fn2 = fn.define({
-          actions: {
-            increment: ctx => ({ value: ctx.value + 10 }),
-          },
+          actions: { increment: ctx => ({ value: ctx.value + 10 }) },
         });
         expect(await fn2(5)).toStrictEqual({ value: 15 });
       });
 
       test('#04 => redefined action can be redefined to +20', async () => {
         const fn2 = fn.define({
-          actions: {
-            increment: ctx => ({ value: ctx.value + 10 }),
-          },
+          actions: { increment: ctx => ({ value: ctx.value + 10 }) },
         });
         const fn3 = fn2.define({
-          actions: {
-            increment: ctx => ({ value: ctx.value + 20 }),
-          },
+          actions: { increment: ctx => ({ value: ctx.value + 20 }) },
         });
         expect(await fn3(5)).toStrictEqual({ value: 25 });
       });
 
       test('#05 => action can be redefined to +15', async () => {
         const fn4 = fn.define({
-          actions: {
-            increment: ctx => ({ value: ctx.value + 15 }),
-          },
+          actions: { increment: ctx => ({ value: ctx.value + 15 }) },
         });
         expect(await fn4(5)).toStrictEqual({ value: 20 });
       });
@@ -489,11 +395,7 @@ describe.concurrent('createPipe', () => {
   describe('#11 => build method', () => {
     describe('#01 => sync pipeline: build extracts selected value', () => {
       const fn = createPipe((x: number) => ({ value: x }), 'increment')
-        .define({
-          actions: {
-            increment: ctx => ({ value: ctx.value + 1 }),
-          },
-        })
+        .define({ actions: { increment: ctx => ({ value: ctx.value + 1 }) } })
         .build(ctx => ctx.value);
 
       test('#01 => extracts selected value', () => {
@@ -506,15 +408,8 @@ describe.concurrent('createPipe', () => {
     });
 
     test('#02 => async pipeline: build returns Promise of selected value', async () => {
-      const fn = createPipe(
-        async (x: number) => ({ value: x }),
-        'increment',
-      )
-        .define({
-          actions: {
-            increment: ctx => ({ value: ctx.value + 1 }),
-          },
-        })
+      const fn = createPipe(async (x: number) => ({ value: x }), 'increment')
+        .define({ actions: { increment: ctx => ({ value: ctx.value + 1 }) } })
         .build(ctx => ctx.value);
       expect(await fn(4)).toStrictEqual(5);
     });
@@ -522,15 +417,10 @@ describe.concurrent('createPipe', () => {
     test('#03 => delayed pipeline: build returns Promise of selected value', async () => {
       const fn = createPipe((x: number) => ({ value: x }), {
         delay: 'd',
-        fn: {
-          name: 'increment',
-          description: 'Increment by 1 the ctx.value',
-        },
+        fn: { name: 'increment', description: 'Increment by 1 the ctx.value' },
       })
         .define({
-          actions: {
-            increment: ctx => ({ value: ctx.value + 1 }),
-          },
+          actions: { increment: ctx => ({ value: ctx.value + 1 }) },
           delays: { d: 10 },
         })
         .build(ctx => ctx.value);

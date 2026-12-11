@@ -1,6 +1,9 @@
 import recursive from '@bemedev/boolean-recursive';
 import { decompose, recompose, type Decompose } from '@bemedev/decompose';
 import { sleep } from '@bemedev/sleep';
+
+import { GUARD_TYPE } from './constants';
+import type { Describer, FromDescriber } from './types/common';
 import type {
   Condition,
   Config,
@@ -8,13 +11,8 @@ import type {
   GuardAnd,
   GuardConfig,
 } from './types/config';
-import { GUARD_TYPE } from './constants';
 
-import type { Describer, FromDescriber } from './types/common';
-
-export const fromDescriber = <D extends Describer>(
-  d: D,
-): FromDescriber<D> => {
+export const fromDescriber = <D extends Describer>(d: D): FromDescriber<D> => {
   const out: any = typeof d === 'string' ? d : d.name;
   return out;
 };
@@ -38,15 +36,13 @@ export const toPredicate: ToPreficate_F = (guardConfig, guardsMap) => {
   }
 
   if (GUARD_TYPE.and in guardConfig) {
-    const preds = (guardConfig as GuardAnd)[GUARD_TYPE.and].map(
-      (g: GuardConfig) => toPredicate(g, guardsMap),
+    const preds = (guardConfig as GuardAnd)[GUARD_TYPE.and].map((g: GuardConfig) =>
+      toPredicate(g, guardsMap),
     );
     return recursive(...preds);
   }
 
-  const preds = guardConfig[GUARD_TYPE.or].map(g =>
-    toPredicate(g, guardsMap),
-  );
+  const preds = guardConfig[GUARD_TYPE.or].map(g => toPredicate(g, guardsMap));
   return ctx => preds.some(check => check(ctx));
 };
 
@@ -56,8 +52,10 @@ export function toSoA<T>(v: T | T[] | readonly T[]): T[] {
 
 export type Assign_F = <
   T extends object,
-  D extends Decompose<T, { object: 'both'; sep: '.'; start: false }> =
-    Decompose<T, { object: 'both'; sep: '.'; start: false }>,
+  D extends Decompose<T, { object: 'both'; sep: '.'; start: false }> = Decompose<
+    T,
+    { object: 'both'; sep: '.'; start: false }
+  >,
   K extends keyof D & string = keyof D & string,
 >(
   key: K,
@@ -84,16 +82,9 @@ type ResolvedConfig =
   | { tag: 'action'; fn: (ctx: any) => any }
   | {
       tag: 'conditions';
-      branches: Array<{
-        pred: (ctx: any) => boolean;
-        fns: ResolvedConfig[];
-      }>;
+      branches: Array<{ pred: (ctx: any) => boolean; fns: ResolvedConfig[] }>;
     }
-  | {
-      tag: 'delay';
-      ms: number | ((ctx: any) => number);
-      fns: ResolvedConfig[];
-    };
+  | { tag: 'delay'; ms: number | ((ctx: any) => number); fns: ResolvedConfig[] };
 
 function isDescriber(config: Describer | Delayed): config is Describer {
   return typeof config === 'string' || !('delay' in config);
@@ -114,19 +105,14 @@ const resolveOne = (config: Config, impl: any): ResolvedConfig => {
         const guards = toSoA(condition.guard);
         const preds = guards.map(g => toPredicate(g, impl.guards));
         const pred =
-          preds.length === 1
-            ? preds[0]
-            : (ctx: any) => preds.every(p => p(ctx));
+          preds.length === 1 ? preds[0] : (ctx: any) => preds.every(p => p(ctx));
         return { pred, fns: resolveMany(toSoA(condition.fn), impl) };
       }),
     };
   }
 
   if (isDescriber(config as Describer | Delayed)) {
-    return {
-      tag: 'action',
-      fn: impl.actions[fromDescriber(config as Describer)],
-    };
+    return { tag: 'action', fn: impl.actions[fromDescriber(config as Describer)] };
   }
 
   const delayed = config as Delayed;
@@ -137,16 +123,10 @@ const resolveOne = (config: Config, impl: any): ResolvedConfig => {
   };
 };
 
-export const executeResolved = (
-  resolved: ResolvedConfig,
-  ctx: any,
-): any => {
+export const executeResolved = (resolved: ResolvedConfig, ctx: any): any => {
   if (resolved.tag === 'action') return resolved.fn(ctx);
 
-  const { branches } = resolved as Extract<
-    ResolvedConfig,
-    { tag: 'conditions' }
-  >;
+  const { branches } = resolved as Extract<ResolvedConfig, { tag: 'conditions' }>;
   for (const { pred, fns } of branches) {
     if (pred(ctx)) {
       let result = ctx;
@@ -167,20 +147,17 @@ export const executeResolvedAsync = async (
     for (const { pred, fns } of resolved.branches) {
       if (pred(ctx)) {
         let result = ctx;
-        for (const fn of fns)
-          result = await executeResolvedAsync(fn, result);
+        for (const fn of fns) result = await executeResolvedAsync(fn, result);
         return result;
       }
     }
     return ctx;
   }
 
-  const ms =
-    typeof resolved.ms === 'function' ? resolved.ms(ctx) : resolved.ms;
+  const ms = typeof resolved.ms === 'function' ? resolved.ms(ctx) : resolved.ms;
   await sleep(ms);
   let result = ctx;
-  for (const fn of resolved.fns)
-    result = await executeResolvedAsync(fn, result);
+  for (const fn of resolved.fns) result = await executeResolvedAsync(fn, result);
   return result;
 };
 

@@ -1,4 +1,4 @@
-//Create task to start npm build at the opening
+// Every step runs through vite-plus (vp) when the folder opens
 {
   "version": "2.0.0",
   "tasks": [
@@ -15,14 +15,14 @@
         "close": true
       },
       "hide": true,
-      "runOptions": {
-        "runOn": "folderOpen",
-        "instanceLimit": 1
-      }
+      "problemMatcher": [],
+      "runOptions": { "runOn": "folderOpen", "instanceLimit": 1 }
     },
     {
-      "label": "pnpm:install",
-      "type": "npm",
+      "label": "vp:install",
+      "type": "shell",
+      "command": "vp",
+      "args": ["install"],
       "presentation": {
         "echo": true,
         "reveal": "never",
@@ -31,19 +31,18 @@
         "clear": false,
         "close": true
       },
-      "script": "config",
-      "isBackground": true,
-      "detail": "Install deps",
+      "detail": "Install deps with vp install",
       "hide": true,
+      "problemMatcher": [],
       "dependsOn": "pull",
-      "runOptions": {
-        "runOn": "folderOpen",
-        "instanceLimit": 1
-      }
+      "runOptions": { "runOn": "folderOpen", "instanceLimit": 1 }
     },
+
     {
-      "label": "pnpm:ci",
-      "type": "npm",
+      "label": "vp:lint",
+      "type": "shell",
+      "command": "vp",
+      "args": ["run", "lint"],
       "presentation": {
         "echo": true,
         "reveal": "silent",
@@ -52,15 +51,32 @@
         "clear": true,
         "close": true
       },
-      "script": "ci",
-      "isBackground": false,
       "hide": true,
-      "detail": "CI the package",
-      "dependsOn": "pnpm:install",
-      "runOptions": {
-        "runOn": "folderOpen",
-        "instanceLimit": 1
-      }
+      "detail": "Format and lint with vp run lint",
+      "problemMatcher": [],
+      "dependsOn": "vp:install",
+      "runOptions": { "runOn": "folderOpen", "instanceLimit": 1 }
+    },
+
+    {
+      "label": "vp:test",
+      "type": "shell",
+      "command": "vp",
+      "args": ["test"],
+      "presentation": {
+        "echo": true,
+        "reveal": "always",
+        "focus": true,
+        "panel": "new",
+        "group": "test",
+        "clear": true,
+        "close": true
+      },
+      "group": "test",
+      "detail": "Test the package with vp test",
+      "problemMatcher": [],
+      "dependsOn": "vp:lint",
+      "runOptions": { "runOn": "folderOpen", "instanceLimit": 1 }
     }
   ]
 }

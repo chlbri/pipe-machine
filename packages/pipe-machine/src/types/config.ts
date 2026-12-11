@@ -25,11 +25,7 @@ export type Condition = {
   description?: string;
 };
 
-export type Delayed = {
-  delay: Describer;
-  fn: SoA<Config>;
-  description?: string;
-};
+export type Delayed = { delay: Describer; fn: SoA<Config>; description?: string };
 
 export type Config = readonly Condition[] | Describer | Delayed;
 
@@ -92,9 +88,7 @@ type _ExtractDelays<T extends Config> = Config extends T
   : T extends readonly (infer E extends Condition)[]
     ? ExtractDelayFromFn<ReduceArray<E['fn']>>
     : T extends Delayed
-      ?
-          | FromDescriber<T['delay']>
-          | ExtractDelayFromFn<ReduceArray<T['fn']>>
+      ? FromDescriber<T['delay']> | ExtractDelayFromFn<ReduceArray<T['fn']>>
       : never;
 
 export type ExtractDelays<T extends Config> =

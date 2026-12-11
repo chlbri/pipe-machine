@@ -1,20 +1,21 @@
 {
-  "name": "project1-tests",
+  "name": "project1",
   "version": "0.0.1",
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "vitest run"
+    "p-q": "pretty-quick",
+    "posttest": "vp fmt",
+    "rm:lib": "vp dlx rimraf ./lib",
+    "test:coverage": "vp test run",
+    "test": "vp run test:coverage --no-coverage",
+    "test:only": "vp run test",
+    "test:watch": "vp test"
   },
   "devDependencies": {
-    "@bemedev/dev-utils": "^0.8.0",
+    "@bemedev/dev-utils": "catalog:",
     "@bemedev/pipe-machine": "workspace:^",
-    "@bemedev/typings": "^1.2.0",
-    "@vitest/coverage-v8": "^4.1.9",
-    "tsx": "^4.22.4",
-    "typescript": "^6.0.3",
-    "valibot": "^1.4.1",
-    "vitest": "^4.1.9",
-    "zod": "^4.4.3"
+    "typescript": "6.0.3",
+    "vite-plus": "catalog:"
   }
 }
