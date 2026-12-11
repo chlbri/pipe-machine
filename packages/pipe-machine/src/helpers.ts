@@ -3,19 +3,15 @@ import { decompose, recompose, type Decompose } from '@bemedev/decompose';
 import { sleep } from '@bemedev/sleep';
 
 import { GUARD_TYPE } from './constants';
-import type { Describer, FromDescriber } from './types/common';
 import type {
+  Asynk,
   Condition,
   Config,
   Delayed,
   GuardAnd,
   GuardConfig,
+  SoA,
 } from './types/config';
-
-export const fromDescriber = <D extends Describer>(d: D): FromDescriber<D> => {
-  const out: any = typeof d === 'string' ? d : d.name;
-  return out;
-};
 
 export type GuardImpl<Context> = ((ctx: Context) => boolean) | boolean;
 
@@ -27,11 +23,6 @@ type ToPreficate_F = <Context>(
 export const toPredicate: ToPreficate_F = (guardConfig, guardsMap) => {
   if (typeof guardConfig === 'string') {
     const impl = guardsMap[guardConfig];
-    return typeof impl === 'boolean' ? () => impl : impl;
-  }
-
-  if ('name' in guardConfig) {
-    const impl = guardsMap[guardConfig.name];
     return typeof impl === 'boolean' ? () => impl : impl;
   }
 
@@ -48,6 +39,22 @@ export const toPredicate: ToPreficate_F = (guardConfig, guardsMap) => {
 
 export function toSoA<T>(v: T | T[] | readonly T[]): T[] {
   return Array.isArray(v) ? [...v] : [v as T];
+}
+
+/**
+ * Normalizes a single-or-array of configs to a list of configs.
+ *
+ * Unlike {@linkcode toSoA}, a raw `Condition[]` is kept as a single config
+ * instead of being spread into individual (invalid) configs.
+ */
+function configsOf(value: SoA<Config>): Config[] {
+  if (!Array.isArray(value)) return [value as Config];
+
+  const first = value[0];
+  const isConditions =
+    typeof first === 'object' && first !== null && 'guard' in first && 'fn' in first;
+
+  return isConditions ? [value as unknown as Config] : (value as Config[]);
 }
 
 export type Assign_F = <
@@ -78,16 +85,27 @@ export const assign: Assign_F = (key, action) => {
   };
 };
 
+type CatchBranch = { pred: (ctx: any) => boolean; fns: ResolvedConfig[] };
+
 type ResolvedConfig =
   | { tag: 'action'; fn: (ctx: any) => any }
+  | { tag: 'conditions'; branches: CatchBranch[] }
+  | { tag: 'delay'; ms: number | ((ctx: any) => number); fns: ResolvedConfig[] }
   | {
-      tag: 'conditions';
-      branches: Array<{ pred: (ctx: any) => boolean; fns: ResolvedConfig[] }>;
-    }
-  | { tag: 'delay'; ms: number | ((ctx: any) => number); fns: ResolvedConfig[] };
+      tag: 'async';
+      fn: (ctx: any) => any;
+      catches: CatchBranch[];
+      then?: ResolvedConfig[];
+    };
 
-function isDescriber(config: Describer | Delayed): config is Describer {
-  return typeof config === 'string' || !('delay' in config);
+function isAsynk(config: Config): config is Asynk {
+  return (
+    !Array.isArray(config) &&
+    typeof config === 'object' &&
+    config !== null &&
+    'name' in config &&
+    'catch' in config
+  );
 }
 
 export const resolveMany = (
@@ -98,6 +116,21 @@ export const resolveMany = (
 };
 
 const resolveOne = (config: Config, impl: any): ResolvedConfig => {
+  if (isAsynk(config)) {
+    const catches = Object.entries(config.catch).map(([guard, cfg]) => ({
+      pred: toPredicate(guard, impl.guards),
+      fns: resolveMany(configsOf(cfg), impl),
+    }));
+    const then = config.then;
+
+    return {
+      tag: 'async',
+      fn: impl.actions[config.name],
+      catches,
+      then: then === undefined ? undefined : resolveMany(configsOf(then), impl),
+    };
+  }
+
   if (Array.isArray(config)) {
     return {
       tag: 'conditions',
@@ -111,54 +144,115 @@ const resolveOne = (config: Config, impl: any): ResolvedConfig => {
     };
   }
 
-  if (isDescriber(config as Describer | Delayed)) {
-    return { tag: 'action', fn: impl.actions[fromDescriber(config as Describer)] };
+  if (typeof config === 'string') {
+    return { tag: 'action', fn: impl.actions[config] };
   }
 
   const delayed = config as Delayed;
   return {
     tag: 'delay',
-    ms: impl.delays[fromDescriber(delayed.delay)],
+    ms: impl.delays[delayed.delay],
     fns: resolveMany(toSoA(delayed.fn), impl),
   };
 };
 
-export const executeResolved = (resolved: ResolvedConfig, ctx: any): any => {
-  if (resolved.tag === 'action') return resolved.fn(ctx);
-
-  const { branches } = resolved as Extract<ResolvedConfig, { tag: 'conditions' }>;
-  for (const { pred, fns } of branches) {
+const runCatch = <R>(
+  catches: CatchBranch[],
+  ctx: any,
+  error: unknown,
+  exec: (config: ResolvedConfig, ctx: any) => R,
+): R => {
+  for (const { pred, fns } of catches) {
     if (pred(ctx)) {
       let result = ctx;
-      for (const fn of fns) result = executeResolved(fn, result);
+      for (const fn of fns) result = exec(fn, result);
       return result;
     }
   }
-  return ctx;
+  throw error;
+};
+
+export const executeResolved = (resolved: ResolvedConfig, ctx: any): any => {
+  switch (resolved.tag) {
+    case 'action':
+      return resolved.fn(ctx);
+
+    case 'conditions': {
+      for (const { pred, fns } of resolved.branches) {
+        if (pred(ctx)) {
+          let result = ctx;
+          for (const fn of fns) result = executeResolved(fn, result);
+          return result;
+        }
+      }
+      return ctx;
+    }
+
+    case 'delay': {
+      let result = ctx;
+      for (const fn of resolved.fns) result = executeResolved(fn, result);
+      return result;
+    }
+
+    case 'async': {
+      try {
+        let result = resolved.fn(ctx);
+        if (resolved.then)
+          for (const fn of resolved.then) result = executeResolved(fn, result);
+        return result;
+      } catch (error) {
+        return runCatch(resolved.catches, ctx, error, executeResolved);
+      }
+    }
+  }
 };
 
 export const executeResolvedAsync = async (
   resolved: ResolvedConfig,
   ctx: any,
 ): Promise<any> => {
-  if (resolved.tag === 'action') return await resolved.fn(ctx);
+  switch (resolved.tag) {
+    case 'action':
+      return await resolved.fn(ctx);
 
-  if (resolved.tag === 'conditions') {
-    for (const { pred, fns } of resolved.branches) {
-      if (pred(ctx)) {
-        let result = ctx;
-        for (const fn of fns) result = await executeResolvedAsync(fn, result);
+    case 'conditions': {
+      for (const { pred, fns } of resolved.branches) {
+        if (pred(ctx)) {
+          let result = ctx;
+          for (const fn of fns) result = await executeResolvedAsync(fn, result);
+          return result;
+        }
+      }
+      return ctx;
+    }
+
+    case 'delay': {
+      const ms = typeof resolved.ms === 'function' ? resolved.ms(ctx) : resolved.ms;
+      await sleep(ms);
+      let result = ctx;
+      for (const fn of resolved.fns) result = await executeResolvedAsync(fn, result);
+      return result;
+    }
+
+    case 'async': {
+      try {
+        let result = await resolved.fn(ctx);
+        if (resolved.then)
+          for (const fn of resolved.then)
+            result = await executeResolvedAsync(fn, result);
         return result;
+      } catch (error) {
+        for (const { pred, fns } of resolved.catches) {
+          if (pred(ctx)) {
+            let result = ctx;
+            for (const fn of fns) result = await executeResolvedAsync(fn, result);
+            return result;
+          }
+        }
+        throw error;
       }
     }
-    return ctx;
   }
-
-  const ms = typeof resolved.ms === 'function' ? resolved.ms(ctx) : resolved.ms;
-  await sleep(ms);
-  let result = ctx;
-  for (const fn of resolved.fns) result = await executeResolvedAsync(fn, result);
-  return result;
 };
 
 export const isAsyncFunction = (

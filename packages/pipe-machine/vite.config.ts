@@ -29,6 +29,7 @@ export default defineConfig({
     globals: true,
     env: { NODE_ENV: 'test' },
     exclude: [...defaultExclude, '**/*.built.test.ts'],
+    passWithNoTests: true,
   },
 
   run: {

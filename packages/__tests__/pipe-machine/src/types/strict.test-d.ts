@@ -4,7 +4,7 @@ import type {
   IsDuplicatedKey,
   Previous,
   RemoveIndexOf,
-} from './strict';
+} from '@bemedev/pipe-machine/lib/types/strict';
 
 type _Pr = ['a', 'b', 'c', 'd', 'e'];
 expectTypeOf<Previous<_Pr, 0>>().toEqualTypeOf<never>();

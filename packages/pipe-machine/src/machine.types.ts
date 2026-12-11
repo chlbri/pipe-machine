@@ -1,13 +1,10 @@
 import type { GuardImpl } from './helpers';
-import type { Describer, FromDescriber } from './types/common';
 import type {
   Config,
   ExtractActions,
   ExtractDelays,
   ExtractGuards,
 } from './types/config';
-
-export type { Describer, FromDescriber };
 
 export type MachineDefineInput<
   AllGuards extends string,
@@ -23,6 +20,27 @@ export type MachineDefineInput<
   ([AllDelays] extends [never]
     ? unknown
     : { delays: Record<AllDelays, number | ((ctx: Context) => number)> });
+
+/**
+ * Descriptions attached to each token of a machine.
+ *
+ * Keys are token names, values are the list of description lines for that
+ * token. Every category is optional so a pipeline can describe only a subset
+ * of its tokens.
+ */
+export type MachineDescribeInput<
+  AllGuards extends string,
+  AllActions extends string,
+  AllDelays extends string,
+> = ([AllActions] extends [never]
+  ? unknown
+  : { actions?: Partial<Record<AllActions, string[]>> }) &
+  ([AllGuards] extends [never]
+    ? unknown
+    : { guards?: Partial<Record<AllGuards, string[]>> }) &
+  ([AllDelays] extends [never]
+    ? unknown
+    : { delays?: Partial<Record<AllDelays, string[]>> });
 
 type HasAsyncIn<T> =
   T extends Record<string, (...args: any[]) => any>
@@ -57,6 +75,9 @@ export type MachinePipeline<
   ): IsAsync extends true
     ? (...params: Params) => Promise<T1>
     : (...params: Params) => T1;
+  describe(
+    descriptions: MachineDescribeInput<AllGuards, AllActions, AllDelays>,
+  ): MachinePipeline<Params, Context, AllGuards, AllActions, AllDelays, IsAsync>;
   define(
     impl: DeepPartial<MachineDefineInput<AllGuards, AllActions, AllDelays, Context>>,
   ): MachinePipeline<Params, Context, AllGuards, AllActions, AllDelays, IsAsync>;
@@ -69,17 +90,15 @@ export type MachineTyped<
   AllDelays extends string,
   Params extends any[],
   Context,
-  IsFirstAsync extends boolean = false,
 > = Configs['length'] extends 0
   ? {
-      (...params: Params): IsFirstAsync extends true ? Promise<Context> : Context;
-      build<T1>(
-        select: (ctx: Context) => T1,
-      ): IsFirstAsync extends true
-        ? (...params: Params) => Promise<T1>
-        : (...params: Params) => T1;
+      (...params: Params): Context;
+      build<T1>(select: (ctx: Context) => T1): (...params: Params) => T1;
     }
   : {
+      describe(
+        descriptions: MachineDescribeInput<AllGuards, AllActions, AllDelays>,
+      ): MachineTyped<Configs, AllGuards, AllActions, AllDelays, Params, Context>;
       define<
         Impl extends MachineDefineInput<AllGuards, AllActions, AllDelays, Context>,
       >(
@@ -90,13 +109,11 @@ export type MachineTyped<
         AllGuards,
         AllActions,
         AllDelays,
-        IsFirstAsync extends true
-          ? true
-          : [AllDelays] extends [never]
-            ? Impl extends { actions: any }
-              ? HasAsyncIn<Impl['actions']>
-              : false
-            : true
+        [AllDelays] extends [never]
+          ? Impl extends { actions: any }
+            ? HasAsyncIn<Impl['actions']>
+            : false
+          : true
       >;
     };
 

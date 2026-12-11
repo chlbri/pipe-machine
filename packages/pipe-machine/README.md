@@ -158,13 +158,25 @@ tripled(5); // { value: 18 }
 
 Creates a pipeline builder. The `initializer` function defines the parameter inputs
 and initial context. The `configs` are an ordered sequence of configurations, which
-can be plain actions (strings/Describers), conditional branches (`Condition[]`), or
-delayed actions (`Delayed`).
+can be plain actions (strings), conditional branches (`Condition[]`), delayed actions
+(`Delayed`), or asynchronous steps (`Asynk`).
 
 ### `.define(impl: MachineDefineInput): MachinePipeline`
 
 Provides implementations for the required actions, guards, and delays. Returns the
 completed, callable pipeline.
+
+### `.describe(descriptions: MachineDescribeInput): MachinePipeline`
+
+Attaches descriptions to the pipeline tokens. Each action, guard, and delay name maps
+to a `string[]` of description lines. Returns the pipeline so calls can be chained
+before or after `.define()`.
+
+```typescript
+const fn = createPipe((x: number) => ({ value: x }), 'increment')
+  .describe({ actions: { increment: ['Adds one to the current value'] } })
+  .define({ actions: { increment: ctx => ({ value: ctx.value + 1 }) } });
+```
 
 ### `pipeline(...params): Context | Promise<Context>`
 
@@ -183,21 +195,21 @@ Promise-based function if the pipeline is async.
 
 ## Exported Types
 
-| Type                 | Description                                                        |
-| -------------------- | ------------------------------------------------------------------ |
-| `MachineTyped`       | Returned by `createPipe(...)`                                      |
-| `MachinePipeline`    | Completed callable pipeline                                        |
-| `MachineDefineInput` | Shape of the `.define(impl)` argument                              |
-| `Describer`          | Step key type: `string` or `{ name: string; description: string }` |
-| `FromDescriber<D>`   | Extracts the string key name from a `Describer`                    |
-| `Config`             | Configuration object shape for guards and delays                   |
-| `Condition`          | Guard condition type                                               |
-| `Delayed`            | Delayed action configuration with delay timing                     |
-| `GuardConfig`        | Shape for guard configuration                                      |
-| `ExtractActions<C>`  | Extracts action names from a config                                |
-| `ExtractGuards<C>`   | Extracts guard names from a config                                 |
-| `ExtractDelays<C>`   | Extracts delay names from a config                                 |
-| `SoA`                | Struct-of-Arrays utility type                                      |
+| Type                   | Description                                                      |
+| ---------------------- | ---------------------------------------------------------------- |
+| `MachineTyped`         | Returned by `createPipe(...)`                                    |
+| `MachinePipeline`      | Completed callable pipeline                                      |
+| `MachineDefineInput`   | Shape of the `.define(impl)` argument                            |
+| `MachineDescribeInput` | Shape of the `.describe(descriptions)` argument                  |
+| `Config`               | Configuration object shape for guards and delays                 |
+| `Condition`            | Guard condition type                                             |
+| `Delayed`              | Delayed action configuration with delay timing                   |
+| `Asynk`                | Async step with guard-based `catch` branches and optional `then` |
+| `GuardConfig`          | Shape for guard configuration                                    |
+| `ExtractActions<C>`    | Extracts action names from a config                              |
+| `ExtractGuards<C>`     | Extracts guard names from a config                               |
+| `ExtractDelays<C>`     | Extracts delay names from a config                               |
+| `SoA`                  | Struct-of-Arrays utility type                                    |
 
 ## Licence
 

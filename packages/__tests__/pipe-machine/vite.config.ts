@@ -4,7 +4,7 @@ export default defineProject({
   resolve: { tsconfigPaths: true },
 
   test: {
-    name: 'project1',
+    name: 'pipe-machine',
     bail: 100,
     maxConcurrency: 100,
     env: { NODE_ENV: 'test' },

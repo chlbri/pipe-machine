@@ -260,7 +260,7 @@ export default defineConfig({
     },
 
     projects: [
-      'packages/__tests__/project1/vite.config.ts',
+      'packages/__tests__/pipe-machine/vite.config.ts',
       'packages/pipe-machine/vite.config.ts',
     ],
   },

@@ -1,13 +1,18 @@
-export { createPipe } from './machine';
 export { assign, toPredicate, toSoA } from './helpers';
+export { createPipe } from './machine';
 export type {
+  AllActionsFromConfigs,
+  AllDelaysFromConfigs,
+  AllGuardsFromConfigs,
   MachineDefineInput,
+  MachineDescribeInput,
   MachinePipeline,
   MachineTyped,
 } from './machine.types';
 export type {
-  Config,
+  Asynk,
   Condition,
+  Config,
   Delayed,
   ExtractActions,
   ExtractDelays,
@@ -19,4 +24,3 @@ export type {
   ReduceGuards,
   SoA,
 } from './types/config';
-export type { Describer, FromDescriber } from './types/common';
