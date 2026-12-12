@@ -201,11 +201,11 @@ export const executeResolved = (resolved: ResolvedConfig, ctx: any): any => {
       return ctx;
     }
 
-    case 'delay': {
-      let result = ctx;
-      for (const fn of resolved.fns) result = executeResolved(fn, result);
-      return result;
-    }
+    // case 'delay': {
+    //   let result = ctx;
+    //   for (const fn of resolved.fns) result = executeResolved(fn, result);
+    //   return result;
+    // }
 
     case 'async': {
       try {

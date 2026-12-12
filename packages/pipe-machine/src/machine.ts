@@ -193,8 +193,6 @@ class MachineTypedImpl {
  *
  * @returns A {@linkcode MachineTyped} builder exposing `.describe()` and
  *   `.define()`.
- *
- * @see -- type {@linkcode MachineTyped}
  */
 export function createPipe<
   Params extends any[],

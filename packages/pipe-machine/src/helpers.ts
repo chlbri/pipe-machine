@@ -45,7 +45,7 @@ export type ToPreficate_F = <Context>(
  *
  * @returns A predicate function that evaluates the guard against a context.
  *
- * @see -- type {@linkcode ToPreficate_F}, -- type {@linkcode GuardConfig}
+ * @see -- type {@linkcode ToPreficate_F}
  */
 export const toPredicate: ToPreficate_F = (guardConfig, guardsMap) => {
   if (typeof guardConfig === 'string') {

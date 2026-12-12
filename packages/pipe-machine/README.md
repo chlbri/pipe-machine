@@ -125,18 +125,28 @@ fn(3, 4); // 10
 
 ### Async pipelines
 
-If the initializer function or any step action returns a `Promise`, the entire
-pipeline becomes async (returns a `Promise`):
+The initializer function must be synchronous (it only establishes the initial
+context), but any step action may return a `Promise`. A single async action — or any
+delay — makes the entire pipeline async (returns a `Promise`):
 
 ```typescript
 const fn = createPipe(
-  async (url: string) => ({ text: await (await fetch(url)).text() }),
+  (url: string) => ({ url, text: '', value: 0 }),
+  'fetchText',
   'parse',
 )
-  .define({ actions: { parse: ctx => ({ value: parseInt(ctx.text, 10) }) } })
+  .define({
+    actions: {
+      fetchText: async ctx => ({
+        ...ctx,
+        text: await (await fetch(ctx.url)).text(),
+      }),
+      parse: ctx => ({ ...ctx, value: parseInt(ctx.text, 10) }),
+    },
+  })
   .build(ctx => ctx.value);
 
-await fn('https://example.com/value'); // number
+await fn('https://example.com/value/42'); // 42 (number)
 ```
 
 ### Conditional branches
@@ -270,8 +280,8 @@ const fn = createPipe((x: number) => ({ value: x }), 'increment')
 
 ### `pipeline(...params): Context | Promise<Context>`
 
-Calls the composed pipeline. Returns a `Promise` if the initializer or any
-action/delay is async, otherwise returns synchronously.
+Calls the composed pipeline. Returns a `Promise` if any action is async or the
+pipeline contains a delay, otherwise returns synchronously.
 
 ### `pipeline.define(overrides: Partial<MachineDefineInput>): MachinePipeline`
 

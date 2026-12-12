@@ -6,6 +6,7 @@ describe('createPipe: describe', () => {
       const fn = createPipe((x: number) => ({ value: x }), 'increment')
         .describe({ actions: { increment: ['Adds one to the value'] } })
         .define({ actions: { increment: ctx => ({ value: ctx.value + 1 }) } });
+
       expect(fn(1)).toStrictEqual({ value: 2 });
     });
 
@@ -13,6 +14,7 @@ describe('createPipe: describe', () => {
       const fn = createPipe((x: number) => ({ value: x }), 'increment')
         .define({ actions: { increment: ctx => ({ value: ctx.value + 1 }) } })
         .describe({ actions: { increment: ['Adds one to the value'] } });
+
       expect(fn(1)).toStrictEqual({ value: 2 });
     });
   });

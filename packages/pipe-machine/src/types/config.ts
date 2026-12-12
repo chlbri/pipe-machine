@@ -92,8 +92,6 @@ export type Config = readonly Condition[] | string | Delayed | Asynk;
  * references.
  *
  * @template T - Guard configuration to reduce.
- *
- * @see -- type {@linkcode GuardConfig}
  */
 export type ReduceGuards<T extends GuardConfig> = GuardConfig extends T
   ? string

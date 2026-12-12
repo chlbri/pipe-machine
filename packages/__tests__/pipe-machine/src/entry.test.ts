@@ -9,7 +9,6 @@ describe('createPipe: entry', () => {
 
     test('#02 => entry with multiple params', () => {
       const fn = createPipe((value: number, name: string) => ({ value, name }));
-
       expect(fn(3, 'hi')).toStrictEqual({ value: 3, name: 'hi' });
     });
 
@@ -18,6 +17,7 @@ describe('createPipe: entry', () => {
         value,
         name,
       })).build(ctx => ctx.value);
+
       expect(fn(3, 'hi')).toStrictEqual(3);
     });
   });
@@ -27,6 +27,7 @@ describe('createPipe: entry', () => {
       const fn = createPipe((value: number) => ({ value }), 'increment').define({
         actions: { increment: ctx => ({ value: ctx.value + 1 }) },
       });
+
       expect(fn(4)).toStrictEqual({ value: 5 });
     });
 
@@ -41,6 +42,7 @@ describe('createPipe: entry', () => {
           increment: ctx => ({ value: ctx.value + 1 }),
         },
       });
+
       expect(fn(3)).toStrictEqual({ value: 7 });
     });
   });

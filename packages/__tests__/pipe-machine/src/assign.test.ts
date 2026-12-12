@@ -21,9 +21,11 @@ describe('createPipe: assign', () => {
       const fn = createPipe((value: number) => ({ value }), 'bump').define({
         actions: { bump: assign('value', ctx => ctx.value + 100) },
       });
+
       const fn2 = fn.define({
         actions: { bump: assign('value', ctx => ctx.value * 2) },
       });
+
       expect(fn2(1)).toStrictEqual({ value: 2 });
     });
   });
@@ -36,6 +38,7 @@ describe('createPipe: assign', () => {
         'user.profile.score',
         (ctx: Deep3Ctx) => ctx.user.profile.score + 1,
       );
+
       const ctx: Deep3Ctx = { user: { profile: { score: 10 } } };
       expect(bump(ctx)).toStrictEqual({ user: { profile: { score: 11 } } });
     });
@@ -44,11 +47,14 @@ describe('createPipe: assign', () => {
       type RichCtx = {
         user: { profile: { score: number; rank: string }; active: boolean };
       };
+
       const bump = assign(
         'user.profile.score',
         (ctx: RichCtx) => ctx.user.profile.score * 2,
       );
+
       const ctx = { user: { profile: { score: 5, rank: 'gold' }, active: true } };
+
       expect(bump(ctx)).toStrictEqual({
         user: { profile: { score: 10, rank: 'gold' }, active: true },
       });
@@ -63,6 +69,7 @@ describe('createPipe: assign', () => {
           levelUp: assign('user.profile.score', ctx => ctx.user.profile.score + 100),
         },
       });
+
       expect(fn(7)).toStrictEqual({ user: { profile: { score: 107 } } });
     });
   });

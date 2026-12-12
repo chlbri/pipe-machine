@@ -172,7 +172,7 @@ type _IsDuplicatedKey<T extends readonly string[], K extends T[number]> =
  * @template T - Tuple of strings to inspect.
  * @template K - Key to check.
  *
- * @see type {@linkcode Equals}
+ * @see -- type {@linkcode Equals}
  */
 export type IsDuplicatedKey<
   T extends readonly string[],

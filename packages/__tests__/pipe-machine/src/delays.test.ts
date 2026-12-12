@@ -9,6 +9,7 @@ describe('createPipe: delays', () => {
       actions: { increment: ctx => ({ value: ctx.value + 1 }) },
       delays: { shortDelay: ctx => ctx.value },
     });
+
     expect(await fn(7)).toStrictEqual({ value: 8 });
   });
 
@@ -20,6 +21,7 @@ describe('createPipe: delays', () => {
       actions: { increment: ctx => ({ value: ctx.value + 1 }) },
       delays: { shortDelay: 0 },
     });
+
     expect(await fn(7)).toStrictEqual({ value: 8 });
   });
 });

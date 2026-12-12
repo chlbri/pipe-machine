@@ -212,8 +212,10 @@ describe('createPipe: asynk', () => {
           after: ctx => ({ value: ctx.value * 2 }),
           recover: ctx => ({ value: ctx.value - 1 }),
         },
+
         guards: { onError: () => true },
       });
+
       expect(await fn(2)).toStrictEqual({ value: 6 });
     });
 
@@ -226,11 +228,14 @@ describe('createPipe: asynk', () => {
           boom: async () => {
             throw new Error('boom');
           },
+
           recover: () => ({ value: -1 }),
           fallback: ctx => ({ value: ctx.value * 10 }),
         },
+
         guards: { first: () => false, second: () => true },
       });
+
       expect(await fn(3)).toStrictEqual({ value: 30 });
     });
 
@@ -243,10 +248,13 @@ describe('createPipe: asynk', () => {
           boom: async () => {
             throw new Error('boom');
           },
+
           recover: () => ({ value: -1 }),
         },
+
         guards: { onError: () => false },
       });
+
       await expect(fn(3)).rejects.toThrow('boom');
     });
 
@@ -259,8 +267,10 @@ describe('createPipe: asynk', () => {
           ok: async ctx => ({ value: ctx.value + 1 }),
           recover: () => ({ value: -1 }),
         },
+
         guards: { onError: () => true },
       });
+
       expect(await fn(2)).toStrictEqual({ value: 3 });
     });
   });
@@ -277,6 +287,7 @@ describe('createPipe: asynk', () => {
           after: ctx => ({ value: ctx.value * 2 }),
           recover: () => ({ value: -1 }),
         },
+
         guards: { onError: () => true },
       });
 
@@ -291,6 +302,7 @@ describe('createPipe: asynk', () => {
           after: ctx => ({ value: ctx.value * 2 }),
           recover: () => ({ value: -1 }),
         },
+
         guards: { onError: () => true },
         delays: { zero: 0 },
       });
@@ -304,27 +316,33 @@ describe('createPipe: asynk', () => {
           step: () => {
             throw new Error('boom');
           },
+
           recover: () => ({ value: -1 }),
         },
+
         guards: { onError: () => true },
         delays: { zero: 0 },
       });
 
-    test('#01 => sync fn does not return a Promise', () =>
-      expect(makeSync()(2)).not.toBeInstanceOf(Promise));
+    test('#01 => sync fn does not return a Promise', () => {
+      expect(makeSync()(2)).not.toBeInstanceOf(Promise);
+    });
 
-    test('#02 => sync fn returns the computed context', () =>
-      expect(makeSync()(2)).toStrictEqual({ value: 6 }));
+    test('#02 => sync fn returns the computed context', () => {
+      expect(makeSync()(2)).toStrictEqual({ value: 6 });
+    });
 
-    test('#03 => delayed then returns a Promise', () =>
-      expect(makeDelayedThen()(2)).toBeInstanceOf(Promise));
+    test('#03 => delayed then returns a Promise', () => {
+      expect(makeDelayedThen()(2)).toBeInstanceOf(Promise);
+    });
 
     test('#04 => delayed then runs after the action', async () => {
       expect(await makeDelayedThen()(2)).toStrictEqual({ value: 6 });
     });
 
-    test('#05 => delayed catch returns a Promise', () =>
-      expect(makeDelayedCatch()(2)).toBeInstanceOf(Promise));
+    test('#05 => delayed catch returns a Promise', () => {
+      expect(makeDelayedCatch()(2)).toBeInstanceOf(Promise);
+    });
 
     test('#06 => delayed catch recovers', async () => {
       expect(await makeDelayedCatch()(2)).toStrictEqual({ value: -1 });
