@@ -1,9 +1,3 @@
-import {
-  executeResolved,
-  executeResolvedAsync,
-  hasAsyncFns,
-  resolveMany,
-} from './helpers';
 import type {
   AllActionsFromConfigs,
   AllDelaysFromConfigs,
@@ -12,6 +6,12 @@ import type {
 } from './machine.types';
 import type { Config, Delayed } from './types/config';
 import { NotPromise } from './types/utils';
+import {
+  executeResolved,
+  executeResolvedAsync,
+  hasAsyncFns,
+  resolveMany,
+} from './utils';
 
 function configHasDelay(c: Config): c is Delayed {
   return !Array.isArray(c) && typeof c === 'object' && 'delay' in c;

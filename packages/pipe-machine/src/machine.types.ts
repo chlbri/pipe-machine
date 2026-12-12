@@ -1,10 +1,10 @@
-import type { GuardImpl } from './helpers';
 import type {
   Config,
   ExtractActions,
   ExtractDelays,
   ExtractGuards,
 } from './types/config';
+import type { GuardImpl } from './utils';
 
 export type MachineDefineInput<
   AllGuards extends string,

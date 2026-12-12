@@ -12,6 +12,7 @@ describe('createPipe: entry', () => {
 
       expect(fn(3, 'hi')).toStrictEqual({ value: 3, name: 'hi' });
     });
+
     test('#03 => entry with multiple params and build', () => {
       const fn = createPipe((value: number, name: string) => ({
         value,
