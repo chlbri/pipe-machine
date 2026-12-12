@@ -3,6 +3,37 @@
 <details>
 <summary>
 
+## **[3.0.0] - 12/12/2026** => _00:43_
+
+</summary>
+
+- **BREAKING** Remove the `Describer` / `FromDescriber` type exports and the runtime
+  `fromDescriber` helper; `GuardConfig`, `Delayed.delay` and the `Config` union now
+  accept plain `string` names only
+- **BREAKING** Drop the `description` field from `Condition` and `Delayed`; per-token
+  documentation is now provided through the new `.describe()` method
+- Add `Asynk` configuration: a declarative asynchronous step with an action `name`,
+  an optional `then` config and guard-keyed `catch` branches
+- Add `.describe()` to builders and pipelines so action, guard and delay tokens can
+  carry human-readable descriptions
+- Add new type exports `Asynk`, `MachineDescribeInput`, `AllGuardsFromConfigs`,
+  `AllActionsFromConfigs` and `AllDelaysFromConfigs`
+- Add an execution engine (`utils.ts`) that resolves and runs sync/async
+  configurations, delays, conditions and async steps
+- Fix async detection to descend into nested delays (inside `then`, `catch` and
+  condition branches) so a nested delay always yields an async pipeline
+- Refactor: migrate the toolchain to Vite+; replace `rolldown.config.ts` with
+  `vite.config.ts` and move the test suite to `packages/__tests__`
+- Refactor: add comprehensive JSDoc across the public API
+- <u>Test coverage **_95.9%_**</u>
+
+</details>
+
+<br/>
+
+<details>
+<summary>
+
 ## **[2.1.1] - 19/06/2026** => _20:52_
 
 </summary>

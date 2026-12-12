@@ -8,10 +8,17 @@
   initializer function and configuration. No manual type specifications needed.
 - **Strongly-Typed Pipes** - Full TypeScript type inference and validation throughout
   the pipeline.
+- **Declarative Configurations** - Chain named actions, conditional branches
+  (`Condition[]`), delayed steps (`Delayed`) and asynchronous steps (`Asynk`).
+- **Guard Composition** - Combine named guards with `and` / `or` operators, nested to
+  any depth.
+- **Async Support** - Handle both synchronous and asynchronous function pipelines
+  seamlessly; a delay or any async action makes the whole pipeline return a
+  `Promise`.
+- **Descriptions** - Attach human-readable descriptions to actions, guards and delays
+  with `.describe()`.
 - **Named-Step Support** - Create named pipeline steps for better code clarity and
   partial overrides.
-- **Async Support** - Handle both synchronous and asynchronous function pipelines
-  seamlessly.
 - **Duplicate Key Support** - Reuse an action name to run the same function multiple
   times in the pipeline.
 
@@ -132,6 +139,88 @@ const fn = createPipe(
 await fn('https://example.com/value'); // number
 ```
 
+### Conditional branches
+
+A `Condition[]` config runs the first branch whose guard passes. Guards can be a
+single name, an array (all must pass), or nested `and` / `or` compositions:
+
+```typescript
+const fn = createPipe(
+  (x: number) => ({ value: x }),
+  [
+    { guard: 'isPositive', fn: 'increment' },
+    { guard: { or: ['isZero', { and: ['isNegative', 'isOdd'] }] }, fn: 'decrement' },
+  ],
+).define({
+  actions: {
+    increment: ctx => ({ value: ctx.value + 1 }),
+    decrement: ctx => ({ value: ctx.value - 1 }),
+  },
+  guards: {
+    isPositive: ctx => ctx.value > 0,
+    isZero: ctx => ctx.value === 0,
+    isNegative: ctx => ctx.value < 0,
+    isOdd: ctx => ctx.value % 2 !== 0,
+  },
+});
+
+fn(5); // { value: 6 }
+fn(0); // { value: -1 }
+```
+
+When no branch matches, the context is returned unchanged.
+
+### Delays
+
+A `Delayed` config waits for a named delay before running its configs. A delay can be
+a fixed number or a function of the context. Delays always make the pipeline async:
+
+```typescript
+const fn = createPipe((x: number) => ({ value: x }), {
+  delay: 'shortDelay',
+  fn: 'increment',
+}).define({
+  actions: { increment: ctx => ({ value: ctx.value + 1 }) },
+  delays: { shortDelay: 100 },
+});
+
+await fn(7); // { value: 8 }
+```
+
+### Async steps (`Asynk`)
+
+An `Asynk` config runs the action named by `name`. On success it optionally runs
+`then`; when the action throws, the first `catch` guard that passes selects the
+recovery configs. Unmatched errors are rethrown.
+
+```typescript
+const fn = createPipe((x: number) => ({ value: x }), {
+  name: 'maybeThrow',
+  catch: { onError: 'recover' },
+  then: 'after',
+}).define({
+  actions: {
+    maybeThrow: async ctx => ({ value: ctx.value + 1 }),
+    after: ctx => ({ value: ctx.value * 2 }),
+    recover: () => ({ value: -1 }),
+  },
+  guards: { onError: () => false },
+});
+
+await fn(3); // { value: 8 }
+```
+
+### Descriptions
+
+Attach descriptions to any action, guard or delay name with `.describe()`. It is
+chainable before or after `.define()`:
+
+```typescript
+const fn = createPipe((x: number) => ({ value: x }), 'increment')
+  .describe({ actions: { increment: ['Adds one to the current value'] } })
+  .define({ actions: { increment: ctx => ({ value: ctx.value + 1 }) } });
+```
+
 ### Partial overrides
 
 After building a pipeline, create variants by overriding specific steps:
@@ -164,7 +253,8 @@ can be plain actions (strings), conditional branches (`Condition[]`), delayed ac
 ### `.define(impl: MachineDefineInput): MachinePipeline`
 
 Provides implementations for the required actions, guards, and delays. Returns the
-completed, callable pipeline.
+completed, callable pipeline. The pipeline is typed as async when it contains a delay
+or an async action; otherwise it is synchronous.
 
 ### `.describe(descriptions: MachineDescribeInput): MachinePipeline`
 
@@ -193,23 +283,54 @@ pipeline is unchanged.
 Transforms the output of the pipeline using a selector function. Returns a
 Promise-based function if the pipeline is async.
 
+## Helpers
+
+### `assign(key, action)`
+
+Creates an immutable context updater. `key` may be a simple property or a nested path
+(dot / bracket notation); sibling keys are preserved at every level.
+
+```typescript
+import { assign } from '@bemedev/pipe-machine';
+
+const bump = assign('user.profile.score', ctx => ctx.user.profile.score + 1);
+bump({ user: { profile: { score: 10, rank: 'gold' } } });
+// { user: { profile: { score: 11, rank: 'gold' } } }
+```
+
+### `toPredicate(guardConfig, guardsMap)`
+
+Compiles a guard configuration (name, `and` / `or` composition) into a predicate
+function over the context.
+
+### `toSoA(value)`
+
+Normalizes a single value or an array into a new mutable array.
+
 ## Exported Types
 
-| Type                   | Description                                                      |
-| ---------------------- | ---------------------------------------------------------------- |
-| `MachineTyped`         | Returned by `createPipe(...)`                                    |
-| `MachinePipeline`      | Completed callable pipeline                                      |
-| `MachineDefineInput`   | Shape of the `.define(impl)` argument                            |
-| `MachineDescribeInput` | Shape of the `.describe(descriptions)` argument                  |
-| `Config`               | Configuration object shape for guards and delays                 |
-| `Condition`            | Guard condition type                                             |
-| `Delayed`              | Delayed action configuration with delay timing                   |
-| `Asynk`                | Async step with guard-based `catch` branches and optional `then` |
-| `GuardConfig`          | Shape for guard configuration                                    |
-| `ExtractActions<C>`    | Extracts action names from a config                              |
-| `ExtractGuards<C>`     | Extracts guard names from a config                               |
-| `ExtractDelays<C>`     | Extracts delay names from a config                               |
-| `SoA`                  | Struct-of-Arrays utility type                                    |
+| Type                       | Description                                                         |
+| -------------------------- | ------------------------------------------------------------------- |
+| `MachineTyped`             | Builder returned by `createPipe(...)`                               |
+| `MachinePipeline`          | Completed callable pipeline                                         |
+| `MachineDefineInput`       | Shape of the `.define(impl)` argument                               |
+| `MachineDescribeInput`     | Shape of the `.describe(descriptions)` argument                     |
+| `AllGuardsFromConfigs<C>`  | Union of guard names used by a config tuple                         |
+| `AllActionsFromConfigs<C>` | Union of action names used by a config tuple                        |
+| `AllDelaysFromConfigs<C>`  | Union of delay names used by a config tuple                         |
+| `Config`                   | Any pipeline configuration (action, condition, delay or async step) |
+| `Condition`                | Conditional branch: `{ guard, fn }`                                 |
+| `Delayed`                  | Delayed step: `{ delay, fn }`                                       |
+| `Asynk`                    | Async step with action, optional `then` and guard-keyed `catch`     |
+| `GuardConfig`              | A guard name, `and` composition or `or` composition                 |
+| `GuardAnd`                 | Conjunction of guard configurations                                 |
+| `GuardOr`                  | Disjunction of guard configurations                                 |
+| `ReduceGuards<G>`          | Flattens a guard configuration into guard names                     |
+| `ReduceArray<T>`           | Element type of a single-or-array value                             |
+| `ExtractActions<C>`        | Extracts action names from a config                                 |
+| `ExtractGuards<C>`         | Extracts guard names from a config                                  |
+| `ExtractDelays<C>`         | Extracts delay names from a config                                  |
+| `SoA`                      | Single-or-Array utility type                                        |
 
 ## Licence
 

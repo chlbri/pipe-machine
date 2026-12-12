@@ -1,44 +1,32 @@
 # Test libraries — last report
 
-Generated: 2026-12-02T17:41:40.943Z
+Generated: 2026-12-12T00:45:11.863Z
 
 Results directory:
-`/private/var/folders/pw/yvkswj892l9cmc1dt43f111m0000gn/T/zed-agent-terminal-65s5U6/test-libs-UaHeic/results`
+`/private/var/folders/pw/yvkswj892l9cmc1dt43f111m0000gn/T/zed-agent-terminal-AiyGwQ/test-libs-rG00mT`
 
-**Summary:** 10 libraries · 9 PASS · 1 PASS_WITH_WARNINGS · 0 FAIL
+**Summary:** 1 libraries · 0 PASS · 0 PASS_WITH_WARNINGS · 1 FAIL
 
 This file is deleted and rewritten on every `test-libs` run.
 
-| Library                      | npm  | yarn | pnpm | bun  | Warnings      | Verdict            |
-| ---------------------------- | ---- | ---- | ---- | ---- | ------------- | ------------------ |
-| @bemedev/app                 | PASS | PASS | PASS | PASS | —             | PASS               |
-| @bemedev/app-bemedev-plugins | PASS | PASS | PASS | PASS | —             | PASS               |
-| @bemedev/app-cli             | PASS | PASS | PASS | PASS | —             | PASS               |
-| @bemedev/app-contract        | PASS | PASS | PASS | PASS | —             | PASS               |
-| @bemedev/app-options         | PASS | PASS | PASS | PASS | —             | PASS               |
-| @bemedev/app-plugins         | PASS | PASS | PASS | PASS | —             | PASS               |
-| @bemedev/app-reactjs         | PASS | PASS | PASS | PASS | (1), (2), (3) | PASS_WITH_WARNINGS |
-| @bemedev/app-solidjs         | PASS | PASS | PASS | PASS | —             | PASS               |
-| @bemedev/app-valibot         | PASS | PASS | PASS | PASS | —             | PASS               |
-| @bemedev/app-vitest          | PASS | PASS | PASS | PASS | —             | PASS               |
+| Library               | npm  | yarn | pnpm | bun  | Warnings | Verdict |
+| --------------------- | ---- | ---- | ---- | ---- | -------- | ------- |
+| @bemedev/pipe-machine | PASS | FAIL | PASS | PASS | —        | FAIL    |
 
 ## Warnings
 
-1. `npm/install` — 4 peer warning(s)
-   - Applies to: `@bemedev/app-reactjs`
-   - `npm warn ERESOLVE overriding peer dependency`
-   - `npm warn peer react@"^18.3.1" from @bemedev/react-sync@0.1.1`
-   - `npm warn Conflicting peer dependency: react@18.3.1`
-   - `npm warn   peer react@"^18.3.1" from @bemedev/react-sync@0.1.1`
-
-2. `pnpm/install` — 1 peer warning(s)
-   - Applies to: `@bemedev/app-reactjs`
-   - `[WARN] Issues with peer dependencies found. Run "pnpm peers check" to list them.`
-
-3. `yarn/install` — 1 peer warning(s)
-   - Applies to: `@bemedev/app-reactjs`
-   - `➤ YN0086: │ Some peer dependencies are incorrectly met by your project; run yarn explain peer-requirements <hash> for details, where <hash> is the six-letter p-prefixed code.`
+None.
 
 ## Failures
 
-None.
+- `yarn/install` — . import -> ERR_MODULE_NOT_FOUND
+  - Applies to: `@bemedev/pipe-machine`
+  - `Cannot find package '@bemedev/pipe-machine' imported from /private/var/folders/pw/yvkswj892l9cmc1dt43f111m0000gn/T/zed-agent-terminal-AiyGwQ/test-libs-rG00mT/bemedev-pipe-machine/work/yarn/check.mjs`
+- `yarn/install` — . require -> MODULE_NOT_FOUND
+  - Applies to: `@bemedev/pipe-machine`
+  - `Cannot find module '@bemedev/pipe-machine' Require stack:
+- /private/var/folders/pw/yvkswj892l9cmc1dt43f111m0000gn/T/zed-agent-terminal-AiyGwQ/test-libs-rG00mT/bemedev-pipe-machine/work/yarn/check.mjs`
+- `yarn/install` — install failed
+  - Applies to: `@bemedev/pipe-machine`
+- `yarn/install` — package not in node_modules
+  - Applies to: `@bemedev/pipe-machine`

@@ -3,6 +3,12 @@ import { sleep } from '@bemedev/sleep';
 import { toPredicate, toSoA } from './helpers';
 import type { Asynk, Condition, Config, Delayed, SoA } from './types/config';
 
+/**
+ * A guard implementation: either a boolean literal or a predicate over the
+ * context.
+ *
+ * @template Context - Public context type the guard operates on.
+ */
 export type GuardImpl<Context> = ((ctx: Context) => boolean) | boolean;
 
 /**
@@ -10,6 +16,12 @@ export type GuardImpl<Context> = ((ctx: Context) => boolean) | boolean;
  *
  * Unlike {@linkcode toSoA}, a raw `Condition[]` is kept as a single config
  * instead of being spread into individual (invalid) configs.
+ *
+ * @param value - A single config or an array of configs.
+ *
+ * @returns The list of configs.
+ *
+ * @see -- type {@linkcode SoA}, -- type {@linkcode Config}
  */
 function configsOf(value: SoA<Config>): Config[] {
   if (!Array.isArray(value)) return [value as Config];
@@ -21,8 +33,22 @@ function configsOf(value: SoA<Config>): Config[] {
   return isConditions ? [value as unknown as Config] : (value as Config[]);
 }
 
+/**
+ * A resolved `catch` branch of an {@linkcode Asynk} step: a predicate and the
+ * resolved configs to run when it matches.
+ */
 type CatchBranch = { pred: (ctx: any) => boolean; fns: ResolvedConfig[] };
 
+/**
+ * A configuration resolved against concrete implementations, ready to execute.
+ *
+ * - `action`: a single action function.
+ * - `conditions`: ordered branches, the first matching one runs.
+ * - `delay`: a delay then nested configs.
+ * - `async`: an action with optional `then` and `catch` branches.
+ *
+ * @see -- type {@linkcode Config}
+ */
 export type ResolvedConfig =
   | { tag: 'action'; fn: (ctx: any) => any }
   | { tag: 'conditions'; branches: CatchBranch[] }
@@ -34,6 +60,13 @@ export type ResolvedConfig =
       then?: ResolvedConfig[];
     };
 
+/**
+ * Narrows a configuration to an {@linkcode Asynk} step.
+ *
+ * @param config - Configuration to test.
+ *
+ * @returns `true` when `config` is an async step.
+ */
 function isAsynk(config: Config): config is Asynk {
   return (
     !Array.isArray(config) &&
@@ -44,6 +77,16 @@ function isAsynk(config: Config): config is Asynk {
   );
 }
 
+/**
+ * Resolves a list of configurations against the provided implementations.
+ *
+ * @param configs - Configurations to resolve.
+ * @param impl - Implementations of actions, guards and delays.
+ *
+ * @returns The resolved configurations.
+ *
+ * @see -- type {@linkcode ResolvedConfig}
+ */
 export const resolveMany = (
   configs: readonly Config[],
   impl: any,
@@ -51,6 +94,16 @@ export const resolveMany = (
   return configs.map(c => resolveOne(c, impl));
 };
 
+/**
+ * Resolves a single configuration against the provided implementations.
+ *
+ * @param config - Configuration to resolve.
+ * @param impl - Implementations of actions, guards and delays.
+ *
+ * @returns The resolved configuration.
+ *
+ * @see -- type {@linkcode ResolvedConfig}
+ */
 const resolveOne = (config: Config, impl: any): ResolvedConfig => {
   if (isAsynk(config)) {
     const catches = Object.entries(config.catch).map(([guard, cfg]) => ({
@@ -92,6 +145,20 @@ const resolveOne = (config: Config, impl: any): ResolvedConfig => {
   };
 };
 
+/**
+ * Runs the first matching `catch` branch for an error.
+ *
+ * @template R - Result type produced by `exec`.
+ *
+ * @param catches - Catch branches in declaration order.
+ * @param ctx - Context passed to the branch predicates.
+ * @param error - Error to rethrow when no branch matches.
+ * @param exec - Executor used to run the matched branch configurations.
+ *
+ * @returns The context produced by the matched branch.
+ *
+ * @throws The original `error` when no branch matches.
+ */
 const runCatch = <R>(
   catches: CatchBranch[],
   ctx: any,
@@ -108,6 +175,16 @@ const runCatch = <R>(
   throw error;
 };
 
+/**
+ * Executes a resolved configuration synchronously.
+ *
+ * @param resolved - Resolved configuration to run.
+ * @param ctx - Current context.
+ *
+ * @returns The resulting context.
+ *
+ * @see -- type {@linkcode ResolvedConfig}
+ */
 export const executeResolved = (resolved: ResolvedConfig, ctx: any): any => {
   switch (resolved.tag) {
     case 'action':
@@ -143,6 +220,17 @@ export const executeResolved = (resolved: ResolvedConfig, ctx: any): any => {
   }
 };
 
+/**
+ * Executes a resolved configuration asynchronously, awaiting actions and
+ * sleeping for delays.
+ *
+ * @param resolved - Resolved configuration to run.
+ * @param ctx - Current context.
+ *
+ * @returns A promise of the resulting context.
+ *
+ * @see -- type {@linkcode ResolvedConfig}
+ */
 export const executeResolvedAsync = async (
   resolved: ResolvedConfig,
   ctx: any,
@@ -191,15 +279,40 @@ export const executeResolvedAsync = async (
   }
 };
 
+/**
+ * Detects whether a value is an `async` function.
+ *
+ * @param fn - Value to test.
+ *
+ * @returns `true` when `fn` is an async function.
+ */
 export const isAsyncFunction = (
   fn: unknown,
 ): fn is (...args: any[]) => Promise<any> =>
   (fn as any)?.constructor?.name === 'AsyncFunction';
 
+/**
+ * Whether any function in a record is an async function.
+ *
+ * @param fns - Record of functions to inspect.
+ *
+ * @returns `true` when at least one value is async.
+ *
+ * @see {@linkcode isAsyncFunction}
+ */
 export const hasAsyncFns = (fns: Record<string, unknown>): boolean => {
   return Object.values(fns).some(isAsyncFunction);
 };
 
+/**
+ * Whether a resolved configuration contains a delay at any depth.
+ *
+ * @param config - Resolved configuration to inspect.
+ *
+ * @returns `true` when a delay is found.
+ *
+ * @see -- type {@linkcode ResolvedConfig}
+ */
 const hasDelayIn = (config: ResolvedConfig): boolean => {
   switch (config.tag) {
     case 'action':
@@ -224,6 +337,12 @@ const hasDelayIn = (config: ResolvedConfig): boolean => {
  *
  * Nested delays (inside `then`/`catch` of an {@linkcode Asynk} or inside a
  * condition branch) must make the pipeline asynchronous too.
+ *
+ * @param configs - Resolved configurations to inspect.
+ *
+ * @returns `true` when at least one delay is found.
+ *
+ * @see -- type {@linkcode ResolvedConfig}
  */
 export const hasDelay = (configs: readonly ResolvedConfig[]): boolean =>
   configs.some(hasDelayIn);

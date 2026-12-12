@@ -6,6 +6,20 @@ import type {
 } from './types/config';
 import type { GuardImpl } from './utils';
 
+/**
+ * Shape of the object passed to `.define(impl)`.
+ *
+ * Each category (actions, guards, delays) is only required when the pipeline
+ * configuration actually uses it — categories with no tokens become `unknown`,
+ * so no key is required for them.
+ *
+ * @template AllGuards - Union of guard names used by the configuration.
+ * @template AllActions - Union of action names used by the configuration.
+ * @template AllDelays - Union of delay names used by the configuration.
+ * @template Context - Public context type the pipeline operates on.
+ *
+ * @see -- type {@linkcode GuardImpl}
+ */
 export type MachineDefineInput<
   AllGuards extends string,
   AllActions extends string,
@@ -27,6 +41,10 @@ export type MachineDefineInput<
  * Keys are token names, values are the list of description lines for that
  * token. Every category is optional so a pipeline can describe only a subset
  * of its tokens.
+ *
+ * @template AllGuards - Union of guard names used by the configuration.
+ * @template AllActions - Union of action names used by the configuration.
+ * @template AllDelays - Union of delay names used by the configuration.
  */
 export type MachineDescribeInput<
   AllGuards extends string,
@@ -42,6 +60,11 @@ export type MachineDescribeInput<
     ? unknown
     : { delays?: Partial<Record<AllDelays, string[]>> });
 
+/**
+ * Whether any function in a record has an asynchronous return type.
+ *
+ * @template T - Record of functions to inspect.
+ */
 type HasAsyncIn<T> =
   T extends Record<string, (...args: any[]) => any>
     ? true extends {
@@ -55,6 +78,12 @@ type HasAsyncIn<T> =
       : false
     : false;
 
+/**
+ * Recursively makes the properties of an object optional while leaving
+ * functions and arrays untouched.
+ *
+ * @template T - Type to make deeply partial.
+ */
 type DeepPartial<T> = T extends (...args: any[]) => any
   ? T
   : T extends any[] | readonly any[]
@@ -65,6 +94,21 @@ type DeepPartial<T> = T extends (...args: any[]) => any
         }
       : T;
 
+/**
+ * A fully defined, callable pipeline.
+ *
+ * The optional `IsAsync` flag selects the return types: when `true`, invoking
+ * the pipeline and its `build` selector both return a `Promise`.
+ *
+ * @template Params - Parameter tuple of the pipeline entry function.
+ * @template Context - Public context type threaded through the pipeline.
+ * @template AllGuards - Union of guard names used by the configuration.
+ * @template AllActions - Union of action names used by the configuration.
+ * @template AllDelays - Union of delay names used by the configuration.
+ * @template IsAsync - Whether the pipeline is asynchronous, defaults to `false`.
+ *
+ * @see -- type {@linkcode MachineDescribeInput}, -- type {@linkcode MachineDefineInput}
+ */
 export type MachinePipeline<
   Params extends any[],
   Context,
@@ -87,6 +131,21 @@ export type MachinePipeline<
   ): MachinePipeline<Params, Context, AllGuards, AllActions, AllDelays, IsAsync>;
 };
 
+/**
+ * The value returned by {@linkcode createPipe}.
+ *
+ * When the configuration list is empty the type collapses to the bare entry
+ * function (plus `build`); otherwise it exposes `describe` and `define`.
+ *
+ * @template Configs - Tuple of the configuration list.
+ * @template AllGuards - Union of guard names used by the configuration.
+ * @template AllActions - Union of action names used by the configuration.
+ * @template AllDelays - Union of delay names used by the configuration.
+ * @template Params - Parameter tuple of the pipeline entry function.
+ * @template Context - Public context type produced by the entry function.
+ *
+ * @see -- type {@linkcode MachinePipeline}, -- type {@linkcode MachineDefineInput}, -- type {@linkcode MachineDescribeInput}
+ */
 export type MachineTyped<
   Configs extends readonly Config[],
   AllGuards extends string,
@@ -121,11 +180,32 @@ export type MachineTyped<
       >;
     };
 
+/**
+ * Extracts the union of guard names from a tuple of configurations.
+ *
+ * @template Configs - Tuple of configurations to inspect.
+ *
+ * @see -- type {@linkcode ExtractGuards}
+ */
 export type AllGuardsFromConfigs<Configs extends readonly Config[]> =
   Configs extends readonly (infer C extends Config)[] ? ExtractGuards<C> : never;
 
+/**
+ * Extracts the union of action names from a tuple of configurations.
+ *
+ * @template Configs - Tuple of configurations to inspect.
+ *
+ * @see -- type {@linkcode ExtractActions}
+ */
 export type AllActionsFromConfigs<Configs extends readonly Config[]> =
   Configs extends readonly (infer C extends Config)[] ? ExtractActions<C> : never;
 
+/**
+ * Extracts the union of delay names from a tuple of configurations.
+ *
+ * @template Configs - Tuple of configurations to inspect.
+ *
+ * @see -- type {@linkcode ExtractDelays}
+ */
 export type AllDelaysFromConfigs<Configs extends readonly Config[]> =
   Configs extends readonly (infer C extends Config)[] ? ExtractDelays<C> : never;
