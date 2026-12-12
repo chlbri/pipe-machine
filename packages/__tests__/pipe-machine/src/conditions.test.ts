@@ -314,7 +314,7 @@ describe('createPipe: conditions', () => {
     });
   });
 
-  test('#10 => nested delayed action runs synchronously', () => {
+  describe('#10 => nested delay inside a condition forces async', () => {
     const fn = createPipe(
       (x: number) => ({ value: x }),
       [{ guard: 'always', fn: { delay: 'zero', fn: 'increment' } }],
@@ -324,7 +324,11 @@ describe('createPipe: conditions', () => {
       delays: { zero: 0 },
     });
 
-    expect(fn(1)).toStrictEqual({ value: 2 });
+    test('#01 => returns a Promise', () => expect(fn(1)).toBeInstanceOf(Promise));
+
+    test('#02 => runs the delayed action', async () => {
+      expect(await fn(1)).toStrictEqual({ value: 2 });
+    });
   });
 
   describe('#11 => conditions in an async pipeline', () => {

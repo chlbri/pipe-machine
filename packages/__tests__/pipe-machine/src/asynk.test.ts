@@ -264,4 +264,70 @@ describe('createPipe: asynk', () => {
       expect(await fn(2)).toStrictEqual({ value: 3 });
     });
   });
+
+  describe('#17 => Asynk async detection', () => {
+    const makeSync = () =>
+      createPipe((x: number) => ({ value: x }), {
+        name: 'step',
+        catch: { onError: 'recover' },
+        then: 'after',
+      }).define({
+        actions: {
+          step: ctx => ({ value: ctx.value + 1 }),
+          after: ctx => ({ value: ctx.value * 2 }),
+          recover: () => ({ value: -1 }),
+        },
+        guards: { onError: () => true },
+      });
+
+    const makeDelayedThen = () =>
+      createPipe((x: number) => ({ value: x }), {
+        name: 'step',
+        catch: { onError: 'recover' },
+        then: { delay: 'zero', fn: 'after' },
+      }).define({
+        actions: {
+          step: ctx => ({ value: ctx.value + 1 }),
+          after: ctx => ({ value: ctx.value * 2 }),
+          recover: () => ({ value: -1 }),
+        },
+        guards: { onError: () => true },
+        delays: { zero: 0 },
+      });
+
+    const makeDelayedCatch = () =>
+      createPipe((x: number) => ({ value: x }), {
+        name: 'step',
+        catch: { onError: { delay: 'zero', fn: 'recover' } },
+      }).define({
+        actions: {
+          step: () => {
+            throw new Error('boom');
+          },
+          recover: () => ({ value: -1 }),
+        },
+        guards: { onError: () => true },
+        delays: { zero: 0 },
+      });
+
+    test('#01 => sync fn does not return a Promise', () =>
+      expect(makeSync()(2)).not.toBeInstanceOf(Promise));
+
+    test('#02 => sync fn returns the computed context', () =>
+      expect(makeSync()(2)).toStrictEqual({ value: 6 }));
+
+    test('#03 => delayed then returns a Promise', () =>
+      expect(makeDelayedThen()(2)).toBeInstanceOf(Promise));
+
+    test('#04 => delayed then runs after the action', async () => {
+      expect(await makeDelayedThen()(2)).toStrictEqual({ value: 6 });
+    });
+
+    test('#05 => delayed catch returns a Promise', () =>
+      expect(makeDelayedCatch()(2)).toBeInstanceOf(Promise));
+
+    test('#06 => delayed catch recovers', async () => {
+      expect(await makeDelayedCatch()(2)).toStrictEqual({ value: -1 });
+    });
+  });
 });

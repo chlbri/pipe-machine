@@ -4,18 +4,15 @@ import type {
   AllGuardsFromConfigs,
   MachineTyped,
 } from './machine.types';
-import type { Config, Delayed } from './types/config';
+import type { Config } from './types/config';
 import { NotPromise } from './types/utils';
 import {
   executeResolved,
   executeResolvedAsync,
   hasAsyncFns,
+  hasDelay,
   resolveMany,
 } from './utils';
-
-function configHasDelay(c: Config): c is Delayed {
-  return !Array.isArray(c) && typeof c === 'object' && 'delay' in c;
-}
 
 const DESCRIPTION_KEYS = ['actions', 'guards', 'delays'] as const;
 
@@ -33,7 +30,6 @@ const mergeDescriptions = (
 class MachineTypedImpl {
   readonly #firstFn: (...args: any[]) => any;
   readonly #configs: readonly Config[];
-  readonly #hasDelays: boolean;
   #descriptions: Record<string, any>;
   #impl: any = {};
 
@@ -44,7 +40,6 @@ class MachineTypedImpl {
   ) {
     this.#firstFn = firstFn;
     this.#configs = configs;
-    this.#hasDelays = configs.some(configHasDelay);
     this.#descriptions = descriptions;
   }
 
@@ -57,7 +52,7 @@ class MachineTypedImpl {
     this.#impl = impl;
     const resolved = resolveMany(this.#configs, this.#impl);
     const isAsync =
-      this.#hasDelays || (this.#impl.actions && hasAsyncFns(this.#impl.actions));
+      hasDelay(resolved) || (this.#impl.actions && hasAsyncFns(this.#impl.actions));
 
     if (isAsync) {
       const asyncFn = async (...params: any[]) => {
@@ -123,7 +118,7 @@ class MachineTypedImpl {
 
 export function createPipe<
   Params extends any[],
-  const R,
+  R,
   const Configs extends readonly Config[],
 >(
   firstFn: (...params: Params) => NotPromise<R>,

@@ -45,7 +45,11 @@ export type MachineDescribeInput<
 type HasAsyncIn<T> =
   T extends Record<string, (...args: any[]) => any>
     ? true extends {
-        [K in keyof T]: ReturnType<T[K]> extends Promise<any> ? true : false;
+        [K in keyof T]: [ReturnType<T[K]>] extends [never]
+          ? false
+          : ReturnType<T[K]> extends Promise<any>
+            ? true
+            : false;
       }[keyof T]
       ? true
       : false

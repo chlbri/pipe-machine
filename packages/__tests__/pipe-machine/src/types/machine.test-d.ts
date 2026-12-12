@@ -41,8 +41,8 @@ const sync = createPipe((x: number) => ({ value: x }), 'inc').define({
 });
 
 type SyncReturn = ReturnType<typeof sync>;
-expectTypeOf<SyncReturn>().toExtend<Ctx>();
-expectTypeOf<Ctx>().toExtend<SyncReturn>();
+expectTypeOf<SyncReturn>().toEqualTypeOf<Ctx>();
+expectTypeOf<Ctx>().toEqualTypeOf<SyncReturn>();
 
 const syncBuilt = sync.build(ctx => ctx.value);
 type SyncBuiltReturn = ReturnType<typeof syncBuilt>;
@@ -60,8 +60,8 @@ const asyncAction = createPipe((x: number) => ({ value: x }), 'inc').define({
 });
 
 type AsyncActionReturn = ReturnType<typeof asyncAction>;
-expectTypeOf<AsyncActionReturn>().toExtend<Promise<Ctx>>();
-expectTypeOf<Promise<Ctx>>().toExtend<AsyncActionReturn>();
+expectTypeOf<AsyncActionReturn>().toEqualTypeOf<Promise<Ctx>>();
+expectTypeOf<Promise<Ctx>>().toEqualTypeOf<AsyncActionReturn>();
 
 // --- createPipe: delay forces async --------------------------------------
 
@@ -71,8 +71,8 @@ const delayed = createPipe((x: number) => ({ value: x }), {
 }).define({ actions: { inc: ctx => ({ value: ctx.value + 1 }) }, delays: { d: 1 } });
 
 type DelayedReturn = ReturnType<typeof delayed>;
-expectTypeOf<DelayedReturn>().toExtend<Promise<Ctx>>();
-expectTypeOf<Promise<Ctx>>().toExtend<DelayedReturn>();
+expectTypeOf<DelayedReturn>().toEqualTypeOf<Promise<Ctx>>();
+expectTypeOf<Promise<Ctx>>().toEqualTypeOf<DelayedReturn>();
 
 // --- createPipe: describe stays chainable --------------------------------
 
@@ -85,8 +85,8 @@ const describedDefined = described.define({
 });
 
 type DescribedDefinedReturn = ReturnType<typeof describedDefined>;
-expectTypeOf<DescribedDefinedReturn>().toExtend<Ctx>();
-expectTypeOf<Ctx>().toExtend<DescribedDefinedReturn>();
+expectTypeOf<DescribedDefinedReturn>().toEqualTypeOf<Ctx>();
+expectTypeOf<Ctx>().toEqualTypeOf<DescribedDefinedReturn>();
 
 // --- invalid tokens are rejected -----------------------------------------
 
@@ -105,3 +105,62 @@ createPipe((x: number) => ({ value: x }), [{ guard: 'g', fn: 'inc' }]).define({
     g: () => 'nope',
   },
 });
+
+// --- createPipe: throwing action stays sync (return type `never`) ---------
+
+const throwing = createPipe((x: number) => ({ value: x }), 'boom').define({
+  actions: {
+    boom: () => {
+      throw new Error('boom');
+    },
+  },
+});
+
+type ThrowingReturn = ReturnType<typeof throwing>;
+expectTypeOf<ThrowingReturn>().toEqualTypeOf<Ctx>();
+expectTypeOf<Ctx>().toEqualTypeOf<ThrowingReturn>();
+
+const asynkListCatch = createPipe((x: number) => ({ value: x }), {
+  name: 'boom',
+  catch: { onError: ['recover', 'increment'] },
+}).define({
+  actions: {
+    boom: () => {
+      throw new Error('boom');
+    },
+    recover: () => ({ value: 0 }),
+    increment: (ctx: Ctx) => ({ value: ctx.value + 1 }),
+  },
+  guards: { onError: () => true },
+});
+
+type AsynkListCatchReturn = ReturnType<typeof asynkListCatch>;
+expectTypeOf<AsynkListCatchReturn>().toEqualTypeOf<Ctx>();
+expectTypeOf<Ctx>().toEqualTypeOf<AsynkListCatchReturn>();
+
+const asynkConditionsCatch = createPipe((x: number) => ({ value: x }), {
+  name: 'boom',
+  catch: {
+    onError: [
+      { guard: 'recoverable', fn: 'recover' },
+      { guard: 'never', fn: 'fallback' },
+    ],
+  },
+}).define({
+  actions: {
+    boom: () => {
+      throw new Error('boom');
+    },
+    recover: (ctx: Ctx) => ({ value: ctx.value - 1 }),
+    fallback: () => ({ value: 0 }),
+  },
+  guards: {
+    onError: () => true,
+    recoverable: (ctx: Ctx) => ctx.value > 0,
+    never: () => false,
+  },
+});
+
+type AsynkConditionsCatchReturn = ReturnType<typeof asynkConditionsCatch>;
+expectTypeOf<AsynkConditionsCatchReturn>().toEqualTypeOf<Ctx>();
+expectTypeOf<Ctx>().toEqualTypeOf<AsynkConditionsCatchReturn>();

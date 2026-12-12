@@ -23,7 +23,7 @@ function configsOf(value: SoA<Config>): Config[] {
 
 type CatchBranch = { pred: (ctx: any) => boolean; fns: ResolvedConfig[] };
 
-type ResolvedConfig =
+export type ResolvedConfig =
   | { tag: 'action'; fn: (ctx: any) => any }
   | { tag: 'conditions'; branches: CatchBranch[] }
   | { tag: 'delay'; ms: number | ((ctx: any) => number); fns: ResolvedConfig[] }
@@ -199,3 +199,31 @@ export const isAsyncFunction = (
 export const hasAsyncFns = (fns: Record<string, unknown>): boolean => {
   return Object.values(fns).some(isAsyncFunction);
 };
+
+const hasDelayIn = (config: ResolvedConfig): boolean => {
+  switch (config.tag) {
+    case 'action':
+      return false;
+
+    case 'delay':
+      return true;
+
+    case 'conditions':
+      return config.branches.some(branch => branch.fns.some(hasDelayIn));
+
+    case 'async':
+      return (
+        (config.then?.some(hasDelayIn) ?? false) ||
+        config.catches.some(branch => branch.fns.some(hasDelayIn))
+      );
+  }
+};
+
+/**
+ * Whether a resolved pipeline contains a delay at any depth.
+ *
+ * Nested delays (inside `then`/`catch` of an {@linkcode Asynk} or inside a
+ * condition branch) must make the pipeline asynchronous too.
+ */
+export const hasDelay = (configs: readonly ResolvedConfig[]): boolean =>
+  configs.some(hasDelayIn);
